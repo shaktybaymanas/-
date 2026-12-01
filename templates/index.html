@@ -1,58 +1,88 @@
 <!doctype html>
-<html lang="ru">
+<html lang="{{ lang|default('ru') }}" data-theme="{{ theme|default('dark') }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f7f6">
-  <title>AI Car Doctor — диагностика автомобиля</title>
+  <meta name="theme-color" content="{{ '#f8f7fa' if theme == 'light' else '#121016' }}">
+  <title data-i18n="document_title">{{ t('document_title') }}</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script id="ui-translations" type="application/json">{{ ui_translations|tojson }}</script>
+  <script id="form-examples" type="application/json">{{ examples|tojson }}</script>
   <script defer src="{{ url_for('static', filename='app.js') }}"></script>
 </head>
 <body>
   <div class="layout">
-    <aside class="sidebar" aria-label="Разделы приложения">
+    <aside class="sidebar" aria-label="{{ t('app_sections') }}" data-i18n-aria-label="app_sections">
       <a class="brand" href="#diagnosis" data-page="diagnosis">
         <span class="brand-icon" data-icon="brand"></span>
-        <span><strong>AI Car Doctor</strong><small>Автодиагностика</small></span>
+        <span><strong>AI Car Doctor</strong><small><span data-i18n="brand_subtitle">{{ t('brand_subtitle') }}</span></small></span>
       </a>
-      <nav class="menu" aria-label="Основная навигация">
-        <a class="menu-link is-active" href="#diagnosis" data-page="diagnosis" aria-current="page"><span data-icon="stethoscope"></span>Диагностика</a>
-        <a class="menu-link" href="#prediction" data-page="prediction"><span data-icon="trend"></span>Прогноз</a>
-        <a class="menu-link" href="#assistant" data-page="assistant"><span data-icon="message"></span>AI-ассистент</a>
-        <a class="menu-link" href="#history" data-page="history"><span data-icon="history"></span>История</a>
-        <a class="menu-link" href="#model" data-page="model"><span data-icon="layers"></span>О модели</a>
+      <nav class="menu" aria-label="{{ t('navigation') }}" data-i18n-aria-label="navigation">
+        <a class="menu-link is-active" href="#diagnosis" data-page="diagnosis" aria-current="page"><span data-icon="stethoscope"></span><span data-i18n="nav_diagnosis">{{ t('nav_diagnosis') }}</span></a>
+        <a class="menu-link" href="#garage" data-page="garage"><span data-icon="car"></span><span data-i18n="nav_garage">{{ t('nav_garage') }}</span></a>
+        <a class="menu-link" href="#prediction" data-page="prediction"><span data-icon="trend"></span><span data-i18n="nav_prediction">{{ t('nav_prediction') }}</span></a>
+        <a class="menu-link" href="#assistant" data-page="assistant"><span data-icon="message"></span><span data-i18n="nav_assistant">{{ t('nav_assistant') }}</span></a>
+        <a class="menu-link" href="#history" data-page="history"><span data-icon="history"></span><span data-i18n="nav_history">{{ t('nav_history') }}</span></a>
+        <a class="menu-link" href="#model" data-page="model"><span data-icon="layers"></span><span data-i18n="nav_model">{{ t('nav_model') }}</span></a>
       </nav>
-      <aside class="sidebar-note">
+      <div class="sidebar-note">
         <span data-icon="lock" class="sidebar-note-icon"></span>
-        <div><strong>Локальная история</strong><p>Проверки хранятся на этом компьютере.</p></div>
-      </aside>
+        <div><strong><span data-i18n="history_local">{{ t('history_local') }}</span></strong><p><span data-i18n="history_local_note">{{ t('history_local_note') }}</span></p></div>
+      </div>
     </aside>
 
     <main class="workspace" id="main">
       <header class="topbar">
-        <div class="breadcrumbs"><span>Рабочая область</span><span data-icon="chevron"></span><strong id="location-name">Диагностика</strong></div>
-        <span class="status-badge"><span></span>Учебный прототип</span>
+        <div class="breadcrumbs"><span><span data-i18n="workspace">{{ t('workspace') }}</span></span><span data-icon="chevron"></span><strong id="location-name"><span data-i18n="nav_diagnosis">{{ t('nav_diagnosis') }}</span></strong></div>
+        <div class="preferences" role="group" aria-label="{{ t('interface_settings') }}" data-i18n-aria-label="interface_settings">
+          <label class="preference">
+            <span class="sr-only" data-i18n="language_label">{{ t('language_label') }}</span>
+            <select id="language-select">
+              <option value="ru" lang="ru"{% if lang != 'kk' %} selected{% endif %}>Русский</option>
+              <option value="kk" lang="kk"{% if lang == 'kk' %} selected{% endif %}>Қазақша</option>
+            </select>
+          </label>
+          <label class="preference">
+            <span class="sr-only" data-i18n="theme_label">{{ t('theme_label') }}</span>
+            <select id="theme-select">
+              <option value="dark" data-i18n="theme_dark">{{ t('theme_dark') }}</option>
+              <option value="light" data-i18n="theme_light">{{ t('theme_light') }}</option>
+            </select>
+          </label>
+        </div>
       </header>
 
       <section class="page" id="page-diagnosis" aria-labelledby="diagnosis-title">
         <div class="hero">
           <div class="hero-image" aria-hidden="true"></div>
           <div class="hero-content">
-            <span class="hero-label"><span data-icon="activity"></span> AI CAR DOCTOR</span>
-            <h1 id="diagnosis-title">Диагностика<br>автомобиля</h1>
-            <p>Опишите симптомы или загрузите данные, чтобы понять, что проверить в первую очередь.</p>
+            <div class="hero-stripes" aria-hidden="true"><i></i><i></i><i></i></div>
+            <h1 id="diagnosis-title"><span data-i18n="hero_title_first">{{ t('hero_title_first') }}</span><br><span data-i18n="hero_title_second">{{ t('hero_title_second') }}</span></h1>
+            <p><span data-i18n="hero_description">{{ t('hero_description') }}</span></p>
           </div>
+          <div class="hero-caption"><strong>BMW M5 F90</strong><span>Purple Silk</span></div>
         </div>
 
+        <div class="catalog-strip" role="group" aria-label="{{ t('catalog_label') }}" data-i18n-aria-label="catalog_label">
+          <span class="catalog-title"><span data-icon="layers"></span><span data-i18n="catalog_label">{{ t('catalog_label') }}</span></span>
+          <dl class="catalog-stats">
+            <div><dt data-i18n="catalog_makes">{{ t('catalog_makes') }}</dt><dd data-catalog-stat="makes">{{ (catalog_stats|default({})).makes|default('—') }}</dd></div>
+            <div><dt data-i18n="catalog_models">{{ t('catalog_models') }}</dt><dd data-catalog-stat="models">{{ (catalog_stats|default({})).models|default('—') }}</dd></div>
+            <div><dt data-i18n="catalog_groups">{{ t('catalog_groups') }}</dt><dd data-catalog-stat="symptom_groups">{{ (catalog_stats|default({})).symptom_groups|default('—') }}</dd></div>
+          </dl>
+        </div>
+
+        <div id="garage-active-panel" class="garage-active-panel" aria-live="polite" hidden></div>
+
         <div class="diagnosis-tools">
-          <h2>Способ диагностики</h2>
-          <div class="tabs" role="tablist" aria-label="Способ диагностики">
-            <button type="button" role="tab" id="tab-symptoms" aria-controls="panel-symptoms" aria-selected="true" data-mode="symptoms"><span data-icon="stethoscope"></span>Симптомы</button>
-            <button type="button" role="tab" id="tab-dtc" aria-controls="panel-dtc" aria-selected="false" tabindex="-1" data-mode="dtc"><span data-icon="code"></span>OBD-II коды</button>
-            <button type="button" role="tab" id="tab-audio" aria-controls="panel-audio" aria-selected="false" tabindex="-1" data-mode="audio"><span data-icon="audio"></span>Звук</button>
-            <button type="button" role="tab" id="tab-fuel" aria-controls="panel-fuel" aria-selected="false" tabindex="-1" data-mode="fuel"><span data-icon="fuel"></span>Расход топлива</button>
-            <button type="button" role="tab" id="tab-telemetry" aria-controls="panel-telemetry" aria-selected="false" tabindex="-1" data-mode="telemetry"><span data-icon="gauge"></span>Телеметрия</button>
+          <h2><span data-i18n="diagnostic_method">{{ t('diagnostic_method') }}</span></h2>
+          <div class="tabs" role="tablist" aria-label="{{ t('diagnostic_method') }}" data-i18n-aria-label="diagnostic_method">
+            <button type="button" role="tab" id="tab-symptoms" aria-controls="panel-symptoms" aria-selected="true" data-mode="symptoms"><span data-icon="stethoscope"></span><span data-i18n="tab_symptoms">{{ t('tab_symptoms') }}</span></button>
+            <button type="button" role="tab" id="tab-dtc" aria-controls="panel-dtc" aria-selected="false" tabindex="-1" data-mode="dtc"><span data-icon="code"></span><span data-i18n="tab_dtc">{{ t('tab_dtc') }}</span></button>
+            <button type="button" role="tab" id="tab-audio" aria-controls="panel-audio" aria-selected="false" tabindex="-1" data-mode="audio"><span data-icon="audio"></span><span data-i18n="tab_audio">{{ t('tab_audio') }}</span></button>
+            <button type="button" role="tab" id="tab-fuel" aria-controls="panel-fuel" aria-selected="false" tabindex="-1" data-mode="fuel"><span data-icon="fuel"></span><span data-i18n="tab_fuel">{{ t('tab_fuel') }}</span></button>
+            <button type="button" role="tab" id="tab-telemetry" aria-controls="panel-telemetry" aria-selected="false" tabindex="-1" data-mode="telemetry"><span data-icon="gauge"></span><span data-i18n="tab_telemetry">{{ t('tab_telemetry') }}</span></button>
           </div>
         </div>
 
@@ -60,102 +90,189 @@
           <div class="card input-card">
             <div id="panel-symptoms" role="tabpanel" aria-labelledby="tab-symptoms">
               <header class="card-header">
-                <div class="card-heading"><span class="icon-tile" data-icon="car"></span><div><h2>Данные автомобиля</h2><p>Заполните сведения и опишите проблему.</p></div></div>
-                <button type="button" class="text-button" data-example="symptoms"><span data-icon="spark"></span>Заполнить пример</button>
+                <div class="card-heading"><span class="icon-tile" data-icon="car"></span><div><h2><span data-i18n="car_details">{{ t('car_details') }}</span></h2><p><span data-i18n="car_details_hint">{{ t('car_details_hint') }}</span></p></div></div>
+                <button type="button" class="text-button" data-example="symptoms"><span data-icon="spark"></span><span data-i18n="fill_example">{{ t('fill_example') }}</span></button>
               </header>
               <form class="form check-form" id="symptoms-form" data-endpoint="diagnose" data-result="diagnosis">
                 <div class="field-grid">
-                  <label>Марка <input name="make" list="makes" maxlength="60" placeholder="Haval" autocomplete="off"></label>
-                  <label>Модель <input name="model" maxlength="60" placeholder="M6" autocomplete="off"></label>
-                  <label>Год выпуска <input name="year" type="number" min="1886" placeholder="2024" inputmode="numeric"></label>
-                  <label>Двигатель <input name="engine" maxlength="60" placeholder="1.5 Turbo" autocomplete="off"></label>
+                  <label><span data-i18n="car_make">{{ t('car_make') }}</span> <input name="make" list="makes" maxlength="64" placeholder="BMW" aria-describedby="vehicle-catalog-hint" autocomplete="off"></label>
+                  <label><span data-i18n="car_model">{{ t('car_model') }}</span> <input name="model" list="models" maxlength="64" placeholder="M5" aria-describedby="vehicle-catalog-hint" autocomplete="off"></label>
+                  <label><span data-i18n="car_year">{{ t('car_year') }}</span> <input name="year" type="number" min="1886" placeholder="2021" inputmode="numeric"></label>
+                  <label><span data-i18n="car_engine">{{ t('car_engine') }}</span> <input name="engine" maxlength="64" placeholder="4.4 V8" autocomplete="off"></label>
                 </div>
-                <datalist id="makes"><option value="Haval"><option value="Hyundai"><option value="Kia"><option value="Toyota"><option value="Volkswagen"><option value="Ford"><option value="Honda"><option value="Nissan"><option value="Renault"><option value="Škoda"></datalist>
-                <label>Основной симптом <span class="required" aria-hidden="true">*</span><textarea name="symptoms" rows="3" maxlength="1600" placeholder="Например, при запуске двигателя слышен стук" required></textarea></label>
-                <label>Дополнительные симптомы <span class="optional">необязательно</span><input name="additional" maxlength="600" placeholder="Например, вырос расход топлива"></label>
-                <label>Код OBD-II <span class="optional">необязательно</span><input name="dtc" maxlength="5" class="code-input" placeholder="P0301" autocomplete="off" spellcheck="false"></label>
-                <button class="primary" type="submit"><span data-icon="scan"></span>Начать диагностику</button>
+                <p class="field-hint" id="vehicle-catalog-hint" data-i18n="catalog_hint">{{ t('catalog_hint') }}</p>
+                <label><span data-i18n="primary_symptom">{{ t('primary_symptom') }}</span> <span class="required" aria-hidden="true">*</span><textarea name="symptoms" rows="3" maxlength="2000" placeholder="{{ t('symptom_placeholder') }}" data-i18n-placeholder="symptom_placeholder" required></textarea></label>
+                <label><span data-i18n="secondary_symptoms">{{ t('secondary_symptoms') }}</span> <span class="optional"><span data-i18n="optional">{{ t('optional') }}</span></span><input name="additional" maxlength="1200" placeholder="{{ t('extra_symptom_placeholder') }}" data-i18n-placeholder="extra_symptom_placeholder"></label>
+                <label><span data-i18n="dtc_code">{{ t('dtc_code') }}</span> <span class="optional"><span data-i18n="optional">{{ t('optional') }}</span></span><input name="dtc" maxlength="5" class="code-input" placeholder="P0301" autocomplete="off" spellcheck="false"></label>
+                <button class="primary" type="submit"><span data-icon="scan"></span><span data-i18n="start_diagnosis">{{ t('start_diagnosis') }}</span></button>
                 <p class="error" role="alert" hidden></p>
               </form>
             </div>
 
             <div id="panel-dtc" role="tabpanel" aria-labelledby="tab-dtc" hidden>
-              <header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="code"></span><div><h2>Код OBD-II</h2><p>Введите код, считанный сканером.</p></div></div><button type="button" class="text-button" data-example="dtc">Вставить P0301</button></header>
+              <header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="code"></span><div><h2><span data-i18n="dtc_code">{{ t('dtc_code') }}</span></h2><p><span data-i18n="scanner_code_hint">{{ t('scanner_code_hint') }}</span></p></div></div><button type="button" class="text-button" data-example="dtc"><span data-i18n="paste_code">{{ t('paste_code') }}</span></button></header>
               <form class="form check-form" data-endpoint="dtc" data-result="diagnosis">
-                <label>Диагностический код <span class="required" aria-hidden="true">*</span><input class="code-input" name="code" maxlength="5" placeholder="P0301" autocomplete="off" spellcheck="false" required></label>
-                <button class="primary" type="submit"><span data-icon="search"></span>Расшифровать код</button><p class="error" role="alert" hidden></p>
+                <label><span data-i18n="diagnostic_code">{{ t('diagnostic_code') }}</span> <span class="required" aria-hidden="true">*</span><input class="code-input" name="code" maxlength="5" placeholder="P0301" autocomplete="off" spellcheck="false" required></label>
+                <button class="primary" type="submit"><span data-icon="search"></span><span data-i18n="decode_code">{{ t('decode_code') }}</span></button><p class="error" role="alert" hidden></p>
               </form>
             </div>
 
             <div id="panel-audio" role="tabpanel" aria-labelledby="tab-audio" hidden>
-              <header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="audio"></span><div><h2>Звук двигателя</h2><p>Загрузите запись для анализа сигнала.</p></div></div></header>
+              <header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="audio"></span><div><h2><span data-i18n="engine_sound">{{ t('engine_sound') }}</span></h2><p><span data-i18n="upload_sound_hint">{{ t('upload_sound_hint') }}</span></p></div></div></header>
               <form class="form check-form" data-endpoint="audio" data-result="diagnosis" enctype="multipart/form-data">
-                <label class="upload"><span class="upload-icon" data-icon="upload"></span><strong>Выберите WAV-файл</strong><span>Запись в формате PCM WAV</span><input type="file" name="file" accept=".wav,audio/wav,audio/x-wav" required><output class="file-name"></output></label>
-                <a class="download-link" href="{{ url_for('static', filename='sample-signal.wav') }}" download><span data-icon="download"></span>Скачать тестовый WAV</a>
-                <button class="primary" type="submit"><span data-icon="audio"></span>Измерить параметры звука</button><p class="error" role="alert" hidden></p>
+                <label class="upload"><span class="upload-icon" data-icon="upload"></span><strong><span data-i18n="choose_wav">{{ t('choose_wav') }}</span></strong><span><span data-i18n="wav_format">{{ t('wav_format') }}</span></span><input type="file" name="file" accept=".wav,audio/wav,audio/x-wav" required><output class="file-name"></output></label>
+                <a class="download-link" href="{{ url_for('static', filename='sample-signal.wav') }}" download><span data-icon="download"></span><span data-i18n="download_wav">{{ t('download_wav') }}</span></a>
+                <button class="primary" type="submit"><span data-icon="audio"></span><span data-i18n="measure_sound">{{ t('measure_sound') }}</span></button><p class="error" role="alert" hidden></p>
               </form>
             </div>
 
             <div id="panel-fuel" role="tabpanel" aria-labelledby="tab-fuel" hidden>
-              <header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="fuel"></span><div><h2>Расход топлива</h2><p>Сравните поездки в похожих условиях.</p></div></div><button type="button" class="text-button" data-example="fuel">Заполнить пример</button></header>
+              <header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="fuel"></span><div><h2><span data-i18n="tab_fuel">{{ t('tab_fuel') }}</span></h2><p><span data-i18n="compare_similar_trips">{{ t('compare_similar_trips') }}</span></p></div></div><button type="button" class="text-button" data-example="fuel"><span data-i18n="fill_example">{{ t('fill_example') }}</span></button></header>
               <form class="form check-form" data-endpoint="fuel" data-result="diagnosis">
-                <div class="field-grid"><label>Текущий расход, л/100 км <span class="required" aria-hidden="true">*</span><input name="actual" type="number" min="0.1" max="100" step="0.1" placeholder="10.8" required></label><label>Обычный расход, л/100 км <span class="optional">необязательно</span><input name="baseline" type="number" min="0.1" max="100" step="0.1" placeholder="8.7"></label></div><p class="field-hint">Если поле пустое, сравнение использует предыдущие показания из истории.</p>
-                <button class="primary" type="submit"><span data-icon="gauge"></span>Сравнить расход</button><p class="error" role="alert" hidden></p>
+                <div class="field-grid"><label><span data-i18n="current_fuel">{{ t('current_fuel') }}</span> <span class="required" aria-hidden="true">*</span><input name="actual" type="number" min="0.1" max="100" step="0.1" placeholder="10.8" required></label><label><span data-i18n="normal_fuel">{{ t('normal_fuel') }}</span> <span class="optional"><span data-i18n="optional">{{ t('optional') }}</span></span><input name="baseline" type="number" min="0.1" max="100" step="0.1" placeholder="8.7"></label></div><p class="field-hint"><span data-i18n="fuel_history_hint">{{ t('fuel_history_hint') }}</span></p>
+                <button class="primary" type="submit"><span data-icon="gauge"></span><span data-i18n="compare_fuel">{{ t('compare_fuel') }}</span></button><p class="error" role="alert" hidden></p>
               </form>
             </div>
 
             <div id="panel-telemetry" role="tabpanel" aria-labelledby="tab-telemetry" hidden>
-              <header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="gauge"></span><div><h2>Телеметрия поездки</h2><p>Импортируйте журнал с OBD-II адаптера.</p></div></div></header>
+              <header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="gauge"></span><div><h2><span data-i18n="trip_telemetry">{{ t('trip_telemetry') }}</span></h2><p><span data-i18n="import_telemetry">{{ t('import_telemetry') }}</span></p></div></div></header>
               <form class="form check-form" data-endpoint="telemetry" data-result="diagnosis" enctype="multipart/form-data">
-                <label class="upload"><span class="upload-icon" data-icon="upload"></span><strong>Выберите CSV-файл</strong><span>Время, обороты, температура и скорость</span><input name="file" type="file" accept=".csv,text/csv" required><output class="file-name"></output></label>
-                <a class="download-link" href="{{ url_for('static', filename='sample-telemetry.csv') }}" download><span data-icon="download"></span>Скачать демонстрационный CSV</a>
-                <button class="primary" type="submit"><span data-icon="activity"></span>Открыть журнал</button><p class="error" role="alert" hidden></p>
+                <label class="upload"><span class="upload-icon" data-icon="upload"></span><strong><span data-i18n="choose_csv">{{ t('choose_csv') }}</span></strong><span><span data-i18n="csv_signals">{{ t('csv_signals') }}</span></span><input name="file" type="file" accept=".csv,text/csv" required><output class="file-name"></output></label>
+                <a class="download-link" href="{{ url_for('static', filename='sample-telemetry.csv') }}" download><span data-icon="download"></span><span data-i18n="download_csv">{{ t('download_csv') }}</span></a>
+                <button class="primary" type="submit"><span data-icon="activity"></span><span data-i18n="open_log">{{ t('open_log') }}</span></button><p class="error" role="alert" hidden></p>
               </form>
             </div>
           </div>
 
           <div class="card result-card" data-result-card="diagnosis">
-            <header class="card-header result-header"><div class="card-heading"><span class="icon-tile" data-icon="report"></span><div><h2>Результат анализа</h2><p>Данные и вопросы для проверки</p></div></div></header>
+            <header class="card-header result-header"><div class="card-heading"><span class="icon-tile" data-icon="report"></span><div><h2><span data-i18n="analysis_result">{{ t('analysis_result') }}</span></h2><p><span data-i18n="result_hint">{{ t('result_hint') }}</span></p></div></div></header>
             <div class="result-body" id="result-diagnosis" aria-live="polite"></div>
-            <div class="result-note"><span data-icon="info"></span><p>Результаты предназначены для предварительной оценки. Диагноз подтверждает специалист.</p></div>
+            <div class="result-note"><span data-icon="info"></span><p><span data-i18n="diagnosis_caveat">{{ t('diagnosis_caveat') }}</span></p></div>
           </div>
         </div>
       </section>
 
       <section class="page" id="page-prediction" aria-labelledby="prediction-title" hidden>
-        <header class="section-intro"><h1 id="prediction-title">Прогноз по телеметрии</h1><p>Оцените, как может измениться температура охлаждающей жидкости при сохранении текущего тренда.</p></header>
+        <header class="section-intro"><h1 id="prediction-title"><span data-i18n="telemetry_prediction">{{ t('telemetry_prediction') }}</span></h1><p><span data-i18n="prediction_hint">{{ t('prediction_hint') }}</span></p></header>
         <div class="columns">
-          <div class="card input-card"><header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="trend"></span><div><h2>Данные поездки</h2><p>Загрузите CSV или используйте последний импорт.</p></div></div></header>
+          <div class="card input-card"><header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="trend"></span><div><h2><span data-i18n="trip_data">{{ t('trip_data') }}</span></h2><p><span data-i18n="trip_data_hint">{{ t('trip_data_hint') }}</span></p></div></div></header>
             <form class="form check-form" data-endpoint="prediction" data-result="prediction" enctype="multipart/form-data">
-              <label class="upload"><span class="upload-icon" data-icon="upload"></span><strong>Выберите CSV-файл</strong><span>Без файла используется предыдущий журнал</span><input name="file" type="file" accept=".csv,text/csv"><output class="file-name"></output></label>
-              <a class="download-link" href="{{ url_for('static', filename='sample-telemetry.csv') }}" download><span data-icon="download"></span>Скачать демонстрационный CSV</a>
-              <button class="primary" type="submit"><span data-icon="trend"></span>Рассчитать тренд</button><p class="error" role="alert" hidden></p>
+              <label class="upload"><span class="upload-icon" data-icon="upload"></span><strong><span data-i18n="choose_csv">{{ t('choose_csv') }}</span></strong><span><span data-i18n="prior_log_hint">{{ t('prior_log_hint') }}</span></span><input name="file" type="file" accept=".csv,text/csv"><output class="file-name"></output></label>
+              <a class="download-link" href="{{ url_for('static', filename='sample-telemetry.csv') }}" download><span data-icon="download"></span><span data-i18n="download_csv">{{ t('download_csv') }}</span></a>
+              <button class="primary" type="submit"><span data-icon="trend"></span><span data-i18n="calculate_trend">{{ t('calculate_trend') }}</span></button><p class="error" role="alert" hidden></p>
             </form>
           </div>
-          <div class="card result-card" data-result-card="prediction"><header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="report"></span><div><h2>Оценка тренда</h2><p>Краткосрочная экстраполяция</p></div></div></header><div class="result-body" id="result-prediction" aria-live="polite"></div><div class="result-note"><span data-icon="info"></span><p>Тренд описывает текущий ряд измерений. Для модели отказов нужны журналы с размеченными поломками.</p></div></div>
+          <div class="card result-card" data-result-card="prediction"><header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="report"></span><div><h2><span data-i18n="trend_result">{{ t('trend_result') }}</span></h2><p><span data-i18n="trend_sublabel">{{ t('trend_sublabel') }}</span></p></div></div></header><div class="result-body" id="result-prediction" aria-live="polite"></div><div class="result-note"><span data-icon="info"></span><p><span data-i18n="trend_caveat">{{ t('trend_caveat') }}</span></p></div></div>
         </div>
       </section>
 
       <section class="page" id="page-assistant" aria-labelledby="assistant-title" hidden>
-        <header class="section-intro"><h1 id="assistant-title">AI-ассистент</h1><p>Разберите диагностический код или термин простыми словами.</p></header>
+        <header class="section-intro"><h1 id="assistant-title"><span data-i18n="nav_assistant">{{ t('nav_assistant') }}</span></h1><p><span data-i18n="assistant_hint">{{ t('assistant_hint') }}</span></p></header>
         <div class="columns">
-          <div class="card input-card"><header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="message"></span><div><h2>Справочник</h2><p>Выберите пример или задайте свой вопрос.</p></div></div></header>
-            <form class="form check-form" data-endpoint="assistant" data-result="assistant"><div class="quick-questions" aria-label="Примеры вопросов"><button type="button" data-question="Что значит P0301?">Что значит P0301?</button><button type="button" data-question="Что такое температура охлаждающей жидкости?">Температура двигателя</button><button type="button" data-question="Что такое OBD-II?">Что такое OBD-II?</button></div><label>Вопрос <span class="required" aria-hidden="true">*</span><textarea name="issue" rows="4" maxlength="500" placeholder="Например, что такое пропуски зажигания?" required></textarea></label><button class="primary" type="submit"><span data-icon="message"></span>Объяснить</button><p class="error" role="alert" hidden></p></form>
+          <div class="card input-card"><header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="message"></span><div><h2><span data-i18n="reference">{{ t('reference') }}</span></h2><p><span data-i18n="reference_hint">{{ t('reference_hint') }}</span></p></div></div></header>
+            {% macro question_buttons(questions, offset=0) %}
+              {% for preset in questions %}
+              <button type="button" data-question-index="{{ loop.index0 + offset }}" title="{{ preset[lang].question }}">{{ preset[lang].label }}</button>
+              {% endfor %}
+            {% endmacro %}
+            <form class="form check-form" data-endpoint="assistant" data-result="assistant">
+              <section id="assistant-diagnosis-context" class="attached-diagnosis" aria-live="polite" hidden></section>
+              <div class="question-library" role="group" aria-label="{{ t('question_examples') }}" data-i18n-aria-label="question_examples">
+                <div class="quick-questions">{{ question_buttons(examples.questions[:6]) }}</div>
+                {% if examples.questions|length > 6 %}
+                <details>
+                  <summary data-i18n="more_questions">{{ t('more_questions') }}</summary>
+                  <div class="quick-questions">{{ question_buttons(examples.questions[6:], 6) }}</div>
+                </details>
+                {% endif %}
+              </div>
+              <label><span data-i18n="question">{{ t('question') }}</span> <span class="required" aria-hidden="true">*</span><textarea name="issue" rows="4" maxlength="1500" placeholder="{{ t('assistant_placeholder') }}" data-i18n-placeholder="assistant_placeholder" required></textarea></label>
+              <button class="primary" type="submit"><span data-icon="message"></span><span data-i18n="explain">{{ t('explain') }}</span></button><p class="error" role="alert" hidden></p>
+            </form>
           </div>
-          <div class="card result-card" data-result-card="assistant"><header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="spark"></span><div><h2>Объяснение</h2><p>Локальный автомобильный справочник</p></div></div></header><div class="result-body" id="result-assistant" aria-live="polite"></div></div>
+          <div class="card result-card" data-result-card="assistant"><header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="spark"></span><div><h2><span data-i18n="explanation">{{ t('explanation') }}</span></h2><p><span data-i18n="local_reference">{{ t('local_reference') }}</span></p></div></div></header><div class="result-body" id="result-assistant" aria-live="polite"></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-garage" aria-labelledby="garage-title" hidden>
+        <header class="section-intro">
+          <h1 id="garage-title" data-i18n="garage_title">{{ t('garage_title') }}</h1>
+          <p data-i18n="garage_hint">{{ t('garage_hint') }}</p>
+        </header>
+        <div class="columns garage-columns">
+          <div class="card input-card">
+            <header class="card-header">
+              <div class="card-heading">
+                <span class="icon-tile" data-icon="car"></span>
+                <h2 data-i18n="garage_add_title">{{ t('garage_add_title') }}</h2>
+              </div>
+            </header>
+            <form class="form" id="garage-form">
+              <div class="field-grid">
+                <label>
+                  <span data-i18n="car_make">{{ t('car_make') }}</span>
+                  <span class="required" aria-hidden="true">*</span>
+                  <input name="make" list="makes" maxlength="64" placeholder="BMW" autocomplete="off" required>
+                </label>
+                <label>
+                  <span data-i18n="car_model">{{ t('car_model') }}</span>
+                  <span class="required" aria-hidden="true">*</span>
+                  <input name="model" list="garage-model-options" maxlength="64" placeholder="M5" autocomplete="off" required>
+                </label>
+                <label>
+                  <span data-i18n="car_year">{{ t('car_year') }}</span>
+                  <input name="year" type="number" min="1886" placeholder="2021" inputmode="numeric">
+                </label>
+                <label>
+                  <span data-i18n="car_engine">{{ t('car_engine') }}</span>
+                  <input name="engine" maxlength="64" placeholder="4.4 V8" autocomplete="off">
+                </label>
+              </div>
+              <label>
+                <span data-i18n="garage_name">{{ t('garage_name') }}</span>
+                <span class="optional" data-i18n="optional">{{ t('optional') }}</span>
+                <input name="name" maxlength="64" placeholder="{{ t('garage_name_placeholder') }}" data-i18n-placeholder="garage_name_placeholder">
+              </label>
+              <button class="primary" type="submit"><span data-icon="car"></span><span data-i18n="garage_save">{{ t('garage_save') }}</span></button>
+              <p class="error" role="alert" hidden></p>
+            </form>
+          </div>
+          <div class="card">
+            <header class="card-header">
+              <div class="card-heading">
+                <span class="icon-tile" data-icon="layers"></span>
+                <h2 data-i18n="garage_saved_title">{{ t('garage_saved_title') }}</h2>
+              </div>
+            </header>
+            <div id="garage-list" class="garage-list" aria-live="polite"></div>
+          </div>
         </div>
       </section>
 
       <section class="page" id="page-history" aria-labelledby="history-title" hidden>
-        <header class="section-intro"><h1 id="history-title">История проверок</h1><p>Откройте сохранённый результат анализа.</p></header>
-        <div class="columns"><div class="card input-card" id="history-list" aria-live="polite"></div><div class="card result-card" data-result-card="history"><header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="report"></span><div><h2>Результат проверки</h2></div></div></header><div class="result-body" id="result-history" aria-live="polite"></div></div></div>
+        <header class="section-intro history-toolbar">
+          <div>
+            <h1 id="history-title" data-i18n="history_title">{{ t('history_title') }}</h1>
+            <p data-i18n="history_hint">{{ t('history_hint') }}</p>
+          </div>
+          <label class="history-filter">
+            <span data-i18n="car_filter_label">{{ t('car_filter_label') }}</span>
+            <select id="garage-history-filter">
+              <option value="" data-i18n="garage_history_all">{{ t('garage_history_all') }}</option>
+            </select>
+          </label>
+        </header>
+        <div class="columns"><div class="card input-card" id="history-list" aria-live="polite"></div><div class="card result-card" data-result-card="history"><header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="report"></span><div><h2><span data-i18n="history_result">{{ t('history_result') }}</span></h2></div></div></header><div class="result-body" id="result-history" aria-live="polite"></div></div></div>
       </section>
 
       <section class="page" id="page-model" aria-labelledby="model-title" hidden>
-        <header class="section-intro"><h1 id="model-title">Модель диагностики</h1><p>Данные обучения и результаты на отложенных обращениях.</p></header>
+        <header class="section-intro"><h1 id="model-title"><span data-i18n="model_title">{{ t('model_title') }}</span></h1><p><span data-i18n="model_hint">{{ t('model_hint') }}</span></p></header>
         <div class="card model-card" id="model-content" aria-live="polite"></div>
       </section>
-      <footer class="footer"><span>AI Car Doctor</span><a href="#model" data-page="model">Данные и методика</a></footer>
+      <datalist id="makes">{% for make in vehicle_catalog|default([]) %}<option value="{{ make.make }}">{% endfor %}</datalist>
+      <datalist id="models"></datalist>
+      <datalist id="garage-model-options"></datalist>
+      <footer class="footer"><span data-i18n="prototype">{{ t('prototype') }}</span><a href="#model" data-page="model"><span data-i18n="footer_data">{{ t('footer_data') }}</span></a></footer>
     </main>
   </div>
 </body>

@@ -114,13 +114,46 @@ RUSSIAN_PHRASES = tuple(
     )
 )
 
+KAZAKH_PHRASES = tuple(
+    (re.compile(pattern), translation)
+    for pattern, translation in (
+        (r"\b(?:(?:қозғалтқыш\w*|мотор)\s+)?оталмай\w*", "engine will not start"),
+        (r"\b(?:әрең\s+отал\w*|ұзақ\s+отал\w*)", "hard to start cranking"),
+        (r"\b(?:суықта|суық\s+кезде)\s+отал\w*", "cold start"),
+        (r"\b(?:қозғалтқыш\w*\s+қызып\s+кет\w*|қатты\s+қызып\s+кет\w*|қызып\s+кет\w*)", "engine overheating"),
+        (r"\b(?:айналым\w*\s+құбыл\w*|бос\s+жүрісте\s+діріл\w*)", "rough idle engine rpm vibration"),
+        (r"\b(?:қозғалтқыш\w*\s+діріл\w*|тұтану\s+өткізіп\s+ал\w*)", "engine shaking misfire"),
+        (r"\b(?:тежегіш\w*\s+педал\w*|тежеу\s+педал\w*)", "brake pedal"),
+        (r"\b(?:руль\w*\s+бұру\s+қиын|руль\w*\s+ауырла\w*)", "steering wheel hard to turn"),
+        (r"\b(?:жанармай\s+шығын\w*|жанармай\w*\s+көп\s+жұмса\w*)", "fuel consumption increased"),
+        (r"\b(?:жанармай\w*|бензин\w*)\s+иіс\w*", "fuel smell gasoline odor"),
+        (r"\b(?:қуат\w*\s+жоғалт\w*|тарту\s+күш\w*\s+азай\w*)", "engine loss of power"),
+        (r"\b(?:беріліс\w*\s+ауыстыр\w*|беріліс\s+қораб\w*)", "transmission gear shift"),
+        (r"\b(?:май\w*\s+қысым\w*|май\s+шам\w*)", "engine oil pressure warning light"),
+        (r"\bқозғалтқыш\w*", "engine"),
+        (r"\b(?:тежегіш\w*|теже\w*)", "brakes braking"),
+        (r"\b(?:дөңгелек\w*|доңғалақ\w*)", "wheel tire"),
+        (r"\b(?:аспа|аспадан|аспасы)\b", "suspension"),
+        (r"\b(?:бұрыл\w*|бұрған\w*)", "when turning"),
+        (r"\b(?:үде\w*|жылдамдық\s+алған\w*)", "when accelerating"),
+        (r"\b(?:тарсыл\w*|тықыл\w*)", "knocking noise"),
+        (r"\b(?:ысқыр\w*|сықыр\w*)", "squealing noise"),
+        (r"\b(?:діріл\w*|селкіл\w*)", "shaking vibration"),
+        (r"\b(?:өшіп\s+қал\w*|сөніп\s+қал\w*)", "stalled"),
+        (r"\b(?:салқындатқыш\w*|салқындату\s+сұйықтығ\w*)", "coolant"),
+        (r"\b(?:түтін\w*|түтей\w*)", "smoke"),
+        (r"\b(?:жанармай\w*|отын\w*)", "fuel"),
+    )
+)
+
 CONTACT_TEMPLATE = re.compile(r"\b(?:the contact (?:stated|reported|indicated|mentioned) that|the contact owns)\b")
 PERSONAL_FIELDS = re.compile(
     r"\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b|\b[\w]{17}\b|\b\d{3}[- .]\d{3}[- .]\d{4}\b",
     flags=re.IGNORECASE,
 )
 WORDS = re.compile(r"(?u)\b[a-z][a-z0-9]{1,19}\b")
-CYRILLIC = re.compile(r"[а-яё]", flags=re.IGNORECASE)
+CYRILLIC = re.compile(r"[а-яёәіңғүұқөһ]", flags=re.IGNORECASE)
+KAZAKH_LETTERS = re.compile(r"[әіңғүұқөһ]", flags=re.IGNORECASE)
 GENERAL_WORDS = {"auto", "broken", "car", "doing", "happened", "information", "issue", "know", "more",
                  "no", "not", "problem", "something", "thing", "trouble", "unknown", "vehicle", "working"}
 
@@ -135,7 +168,7 @@ def translate_features(text):
     text = original.replace("ё", "е")
     english = []
     matches = []
-    for pattern, translation in RUSSIAN_PHRASES:
+    for pattern, translation in (*KAZAKH_PHRASES, *RUSSIAN_PHRASES):
         while (match := pattern.search(text)) is not None:
             matches.append((match.start(), original[match.start():match.end()]))
             english.append((match.start(), translation))
@@ -194,14 +227,14 @@ def _scores(model, words):
 
 
 def diagnose(text):
-    language = "ru" if CYRILLIC.search(text) else "en"
+    language = "kk" if KAZAKH_LETTERS.search(text) else "ru" if CYRILLIC.search(text) else "en"
     matched = []
-    if language == "ru":
+    if language in {"ru", "kk"}:
         text, matched = translate_features(text)
 
     result = {"status": "insufficient", "candidates": [], "input_language": language,
               "matched_terms": matched,
-              "note": "Опишите, что именно происходит и при каких условиях. Можно использовать английский текст."}
+              "note": "Опишите, что именно происходит и при каких условиях. Можно писать на русском, казахском или английском."}
     model = load_model()
     if model is None:
         return {**result, "status": "unavailable", "note": "Файл обученной модели отсутствует."}
@@ -223,4 +256,6 @@ def diagnose(text):
     note = "Баллы отражают близость к категориям жалоб NHTSA. Фактическую причину подтверждает диагностика автомобиля."
     if language == "ru":
         note += " Русские фразы обработаны ограниченным словарём. Качество измерено на английских жалобах."
+    elif language == "kk":
+        note += " Казахские фразы обработаны ограниченным словарём. Качество измерено на английских жалобах."
     return {**result, "status": "ok", "candidates": candidates, "note": note}

@@ -55,24 +55,196 @@ function icon(name, className) {
 
 document.querySelectorAll('[data-icon]').forEach(node => setIcon(node, node.dataset.icon));
 
+const text = {
+  pageDiagnosis: ['Диагностика', 'Диагностика'],
+  pagePrediction: ['Прогноз', 'Болжам'],
+  pageAssistant: ['AI-ассистент', 'AI көмекшісі'],
+  pageHistory: ['История', 'Тарих'],
+  pageGarage: ['Гараж', 'Гараж'],
+  pageModel: ['О модели', 'Модель туралы'],
+  kindDiagnosis: ['Диагностика по симптомам', 'Белгілер бойынша диагностика'],
+  kindDtc: ['Код OBD-II', 'OBD-II коды'],
+  kindAudio: ['Анализ звука', 'Дыбысты талдау'],
+  kindFuel: ['Расход топлива', 'Отын шығыны'],
+  kindTelemetry: ['Телеметрия', 'Телеметрия'],
+  kindAssistant: ['Справочник', 'Анықтамалық'],
+  modeSymptoms: ['Опишите симптомы и нажмите «Начать диагностику».', 'Белгілерді сипаттап, «Диагностиканы бастау» түймесін басыңыз.'],
+  modeDtc: ['Введите код, чтобы получить его описание.', 'Сипаттамасын көру үшін кодты енгізіңіз.'],
+  modeAudio: ['Загрузите WAV-файл, чтобы увидеть параметры сигнала.', 'Сигнал параметрлерін көру үшін WAV файлын жүктеңіз.'],
+  modeFuel: ['Введите расход, чтобы сравнить показания.', 'Көрсеткіштерді салыстыру үшін отын шығынын енгізіңіз.'],
+  modeTelemetry: ['Загрузите CSV, чтобы увидеть параметры поездки.', 'Сапар параметрлерін көру үшін CSV файлын жүктеңіз.'],
+  check: ['Проверка', 'Тексеру'],
+  checkpoints: ['Что проверить', 'Нені тексеру керек'],
+  possibleCauses: ['Возможные причины', 'Ықтимал себептер'],
+  knowledgeHeading: ['Совпадения в базе симптомов', 'Белгілер базасындағы сәйкестіктер'],
+  urgency: ['Срочность · {0}', 'Жеделдігі · {0}'],
+  candidateHeading: ['Категории по описанию симптомов', 'Белгілердің сипаттамасына сай санаттар'],
+  candidateScore: ['Балл модели для категории жалобы', 'Шағым санатына берілген модель бағасы'],
+  diagnosisUnavailable: ['Модель недоступна', 'Модель қолжетімсіз'],
+  diagnosisDetails: ['Нужно больше подробностей', 'Толығырақ сипаттаңыз'],
+  clarificationHeading: ['Уточните симптомы', 'Белгілерді нақтылаңыз'],
+  clarificationHint: ['Ответьте на те вопросы, на которые знаете ответ.', 'Жауабын білетін сұрақтарды таңдаңыз.'],
+  clarificationOption: ['Выберите ответ', 'Жауапты таңдаңыз'],
+  clarificationApply: ['Уточнить результат', 'Нәтижені нақтылау'],
+  clarificationSaved: ['Учтённые уточнения', 'Ескерілген нақтылаулар'],
+  discussResult: ['Обсудить результат', 'Нәтижені талқылау'],
+  discussQuestion: ['Что проверить первым по этому результату?', 'Осы нәтиже бойынша алдымен нені тексеру керек?'],
+  assistantContext: ['К вопросу прикреплён результат диагностики', 'Сұраққа диагностика нәтижесі тіркелді'],
+  assistantContextRemove: ['Убрать результат', 'Нәтижені алып тастау'],
+  assistantContextDetails: ['Данные проверки', 'Тексеру деректері'],
+  assistantContextSymptoms: ['Симптомы', 'Белгілер'],
+  assistantContextAdditional: ['Дополнительные симптомы', 'Қосымша белгілер'],
+  assistantContextFindings: ['Результаты проверки', 'Тексеру нәтижелері'],
+  assistantReading: ['Разбираем результат', 'Нәтиже талдануда'],
+  assistantReadingHint: ['Подбираем первые шаги проверки.', 'Тексерудің алғашқы қадамдарын анықтап жатырмыз.'],
+  needMeasurements: ['Для графика нужны два измерения.', 'Графикке кемінде екі өлшем қажет.'],
+  sourceLink: ['Открыть источник', 'Дереккөзді ашу'],
+  yearSuffix: [' г.', ' ж.'],
+  duration: ['Длительность', 'Ұзақтығы'],
+  sampleRate: ['Частота выборки', 'Дискреттеу жиілігі'],
+  channels: ['Каналы', 'Арналар'],
+  dominantFrequency: ['Пик спектра', 'Спектр шыңы'],
+  rmsLevel: ['Среднекв. уровень', 'Орташа квадраттық деңгей'],
+  peakLevel: ['Пиковый уровень', 'Шыңдық деңгей'],
+  waveformLabel: ['Пиковая амплитуда сигнала по времени', 'Сигналдың уақыт бойынша шыңдық амплитудасы'],
+  currentFuel: ['Текущий', 'Ағымдағы'],
+  historicalFuel: ['Из истории', 'Тарихтан'],
+  normalFuel: ['Обычный', 'Әдеттегі'],
+  change: ['Изменение', 'Өзгеріс'],
+  fuelPlot: ['Расход по сохранённым замерам, л/100 км', 'Сақталған өлшемдердегі шығын, л/100 км'],
+  measurements: ['Замеры', 'Өлшемдер'],
+  temperature: ['Температура', 'Температура'],
+  revolutions: ['Обороты', 'Айналым'],
+  rpm: [' об/мин', ' айн/мин'],
+  speed: ['Скорость', 'Жылдамдық'],
+  speedUnit: [' км/ч', ' км/сағ'],
+  temperaturePlot: ['Температура охлаждающей жидкости за поездку, °C', 'Сапар кезіндегі салқындатқыш сұйықтық температурасы, °C'],
+  evaluateTrend: ['Оценить тренд', 'Үрдісті бағалау'],
+  latestMeasurement: ['Последний замер', 'Соңғы өлшем'],
+  horizon: ['Через {0}', '{0} кейін'],
+  trend: ['Тренд', 'Үрдіс'],
+  emptyDiagnosis: ['Здесь появится результат', 'Нәтиже осы жерде көрсетіледі'],
+  emptyPrediction: ['Здесь появится прогноз', 'Болжам осы жерде көрсетіледі'],
+  emptyPredictionHint: ['Рассчитайте тренд по журналу поездки.', 'Сапар журналы бойынша үрдісті есептеңіз.'],
+  emptyAssistant: ['Здесь появится ответ', 'Жауап осы жерде көрсетіледі'],
+  emptyAssistantHint: ['Введите код или автомобильный термин.', 'Кодты немесе автокөлік терминін енгізіңіз.'],
+  serverError: ['Сервер не смог обработать запрос. Попробуйте ещё раз.', 'Сервер сұрауды өңдей алмады. Қайта көріңіз.'],
+  connectionError: ['Не удалось подключиться к локальному серверу.', 'Жергілікті серверге қосылу мүмкін болмады.'],
+  processing: ['Обрабатываем…', 'Өңделуде…'],
+  historyLoading: ['Загрузка истории…', 'Тарих жүктелуде…'],
+  historyLoadingHint: ['Читаем сохранённые проверки.', 'Сақталған тексерулер оқылуда.'],
+  historySelect: ['Проверка не выбрана', 'Тексеру таңдалмаған'],
+  historySelectHint: ['Выберите запись в списке.', 'Тізімнен жазбаны таңдаңыз.'],
+  historyEmpty: ['История пуста', 'Тарих бос'],
+  historyEmptyHint: ['После первой проверки результат появится здесь.', 'Алғашқы тексеруден кейін нәтиже осы жерде көрсетіледі.'],
+  garageHistoryEmptyHint: ['Для выбранного автомобиля пока нет проверок.', 'Таңдалған көлік бойынша әзірге тексеру жоқ.'],
+  historyUnavailable: ['История недоступна', 'Тарих қолжетімсіз'],
+  garageLoading: ['Загрузка гаража…', 'Гараж жүктелуде…'],
+  garageLoadingHint: ['Читаем список автомобилей.', 'Көліктер тізімі оқылуда.'],
+  garageEmpty: ['В гараже пока пусто', 'Гараж әзірге бос'],
+  garageEmptyHint: ['Добавьте автомобиль, чтобы сохранять его проверки.', 'Көліктің тексерулерін сақтау үшін оны гаражға қосыңыз.'],
+  garageUnavailable: ['Гараж недоступен', 'Гараж қолжетімсіз'],
+  garageActive: ['Выбранный автомобиль', 'Таңдалған көлік'],
+  garageUseVehicle: ['Выбрать автомобиль', 'Көлікті таңдау'],
+  garageGoToDiagnosis: ['Открыть диагностику', 'Диагностиканы ашу'],
+  garageShowHistory: ['История автомобиля', 'Көлік тарихы'],
+  garageClearSelection: ['Снять выбор', 'Таңдауды алып тастау'],
+  modelLoading: ['Загрузка метрик…', 'Көрсеткіштер жүктелуде…'],
+  modelLoadingHint: ['Читаем отчёт обучения.', 'Оқыту есебі оқылуда.'],
+  modelTitle: ['Классификация по описанию', 'Сипаттама бойынша жіктеу'],
+  modelFileUnavailable: ['Файл с метриками пока недоступен.', 'Көрсеткіштер файлы әзірге қолжетімсіз.'],
+  accuracy: ['Точность', 'Дәлдік'],
+  testReports: ['Тестовые обращения', 'Сынақ шағымдары'],
+  trainingReports: ['Обучающие обращения', 'Оқыту шағымдары'],
+  modelDetails: ['Модель классифицирует описания по категориям компонентов из обращений NHTSA. Тестовая выборка содержит отдельные сочетания марки и модели.', 'Модель сипаттамаларды NHTSA шағымдарындағы көлік бөлшектері санаттарына жіктейді. Сынақ жинағына марка мен модельдің бөлек жұптары кірген.'],
+  modelLanguage: ['Метрики измерены на англоязычных обращениях. Для русского и казахского ввода используются словари фраз. Описания на этих языках также проверяются по локальной базе симптомов.', 'Көрсеткіштер ағылшын тіліндегі шағымдар бойынша есептелген. Орысша және қазақша мәтінге тіркестер сөздіктері қолданылады. Бұл тілдердегі сипаттамалар белгілердің жергілікті базасымен де салыстырылады.'],
+  modelCategories: ['Категории компонентов', 'Көлік бөлшектерінің санаттары'],
+  modelSource: ['Источник данных NHTSA', 'NHTSA дереккөзі'],
+  modelUnavailable: ['Метрики недоступны', 'Көрсеткіштер қолжетімсіз']
+};
 const pages = {
-  diagnosis: 'Диагностика', prediction: 'Прогноз', assistant: 'AI-ассистент',
-  history: 'История', model: 'О модели'
+  diagnosis: 'pageDiagnosis', prediction: 'pagePrediction', assistant: 'pageAssistant',
+  history: 'pageHistory', garage: 'pageGarage', model: 'pageModel'
 };
 const kinds = {
-  diagnosis: 'Диагностика по симптомам', dtc: 'Код OBD-II', audio: 'Анализ звука',
-  fuel: 'Расход топлива', telemetry: 'Телеметрия', prediction: 'Прогноз', assistant: 'Справочник'
+  diagnosis: 'kindDiagnosis', dtc: 'kindDtc', audio: 'kindAudio', fuel: 'kindFuel',
+  telemetry: 'kindTelemetry', prediction: 'pagePrediction', assistant: 'kindAssistant'
 };
 const modes = {
-  symptoms: 'Опишите симптомы и нажмите «Начать диагностику».',
-  dtc: 'Введите код, чтобы получить его описание.',
-  audio: 'Загрузите WAV-файл, чтобы увидеть параметры сигнала.',
-  fuel: 'Введите расход, чтобы сравнить показания.',
-  telemetry: 'Загрузите CSV, чтобы увидеть параметры поездки.'
+  symptoms: 'modeSymptoms', dtc: 'modeDtc', audio: 'modeAudio', fuel: 'modeFuel', telemetry: 'modeTelemetry'
 };
+const root = document.documentElement;
+const languageSelect = document.getElementById('language-select');
+const themeSelect = document.getElementById('theme-select');
+const languageKey = 'ai-car-doctor.language';
+const themeKey = 'ai-car-doctor.theme';
+const garageKey = 'ai-car-doctor.garage-id';
+const supportedLanguages = ['ru', 'kk'];
+const supportedThemes = ['dark', 'light'];
+const requestedLanguage = new URLSearchParams(location.search).get('lang');
+const uiText = JSON.parse(document.getElementById('ui-translations')?.textContent || '{}');
+const formExamples = JSON.parse(document.getElementById('form-examples').textContent);
+let language = [requestedLanguage, storedPreference(languageKey), root.lang].find(value => supportedLanguages.includes(value)) || 'ru';
+let theme = [storedPreference(themeKey), root.dataset.theme].find(value => supportedThemes.includes(value)) || 'dark';
 const tabs = [...document.querySelectorAll('[data-mode]')];
-const modeResults = new Map();
+const results = new Map();
+const clarificationEdits = new Map();
+const pendingForms = new WeakMap();
+const symptomsForm = document.getElementById('symptoms-form');
+const assistantForm = document.querySelector('#page-assistant .check-form');
+const assistantContextPanel = document.getElementById('assistant-diagnosis-context');
+const garageForm = document.getElementById('garage-form');
+const garageList = document.getElementById('garage-list');
+const garageActivePanel = document.getElementById('garage-active-panel');
+const garageHistoryFilter = document.getElementById('garage-history-filter');
+const vehicleFields = ['make', 'model', 'year', 'engine'];
+const garageVehicles = new Map();
+let garageStatus = 'loading';
+let garageRequest = 0;
+let activeGarageId = garageId(storedPreference(garageKey));
+let historyGarageId;
+let manualVehicleInput = false;
+let initialGarageLoad;
+let assistantContext;
+let historySelection;
+let pageRequest = 0;
 let activeMode = 'symptoms';
+let activePage = 'diagnosis';
+
+function storedPreference(key) {
+  try {
+    const cookie = document.cookie.split('; ').find(entry => entry.startsWith(key + '='));
+    if (cookie) return cookie.slice(key.length + 1);
+  } catch { /* The browser can disallow cookies. */ }
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function savePreference(key, value) {
+  // Local launches use a different port; cookies are shared across those ports.
+  try { document.cookie = `${key}=${value}; Path=/; Max-Age=31536000; SameSite=Lax`; } catch { /* Use local storage. */ }
+  try { localStorage.setItem(key, value); } catch { /* The current view still uses the selection. */ }
+}
+
+function t(key, argument) {
+  const value = text[key]?.[language === 'kk' ? 1 : 0] || '';
+  return argument === undefined ? value : value.replace('{0}', argument);
+}
+
+function translateMarkup(scope = document) {
+  const dictionary = uiText[language] || {};
+  const attributes = [
+    ['data-i18n', null], ['data-i18n-placeholder', 'placeholder'], ['data-i18n-aria-label', 'aria-label'],
+    ['data-i18n-title', 'title']
+  ];
+  for (const [marker, attribute] of attributes) {
+    for (const item of scope.querySelectorAll(`[${marker}]`)) {
+      const value = dictionary[item.getAttribute(marker)];
+      if (typeof value !== 'string') continue;
+      if (attribute) item.setAttribute(attribute, value);
+      else item.textContent = value;
+    }
+  }
+}
 
 function showEmpty(container, title, caption, iconName) {
   const view = element('div', 'empty');
@@ -94,12 +266,14 @@ function sourceLink(label, url) {
   }
 }
 
-const numberFormat = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2});
-const metricFormat = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 3});
-const percentFormat = new Intl.NumberFormat('ru-RU', {style: 'percent', maximumFractionDigits: 2});
-const dateFormat = new Intl.DateTimeFormat('ru-RU', {dateStyle: 'medium', timeStyle: 'short'});
-const number = (value, unit = '') => typeof value === 'number' ? numberFormat.format(value) + unit : '—';
-const percent = value => typeof value === 'number' ? percentFormat.format(value) : '—';
+const formats = Object.fromEntries([['ru', 'ru-RU'], ['kk', 'kk-KZ']].map(([key, locale]) => [key, {
+  number: new Intl.NumberFormat(locale, {maximumFractionDigits: 2}),
+  metric: new Intl.NumberFormat(locale, {maximumFractionDigits: 3}),
+  percent: new Intl.NumberFormat(locale, {style: 'percent', maximumFractionDigits: 2}),
+  date: new Intl.DateTimeFormat(locale, {year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'})
+}]));
+const number = (value, unit = '') => Number.isFinite(value) ? formats[language].number.format(value) + unit : '—';
+const percent = value => Number.isFinite(value) ? formats[language].percent.format(value) : '—';
 
 function list(values) {
   const items = element('ul', '');
@@ -120,13 +294,13 @@ function metrics(values) {
 function recommendation(body, content) {
   if (!content) return;
   const root = element('div', 'recommendation');
-  root.append(element('h4', '', 'Что проверить'), element('p', '', content));
+  root.append(element('h4', '', t('checkpoints')), element('p', '', content));
   body.append(root);
 }
 
 function plot(values, label, waveform = false) {
   const data = values.filter(Number.isFinite);
-  if (data.length < 2) return element('p', 'plot-label', 'Для графика нужны два измерения.');
+  if (data.length < 2) return element('p', 'plot-label', t('needMeasurements'));
   const figure = element('div', '');
   const canvas = element('canvas', 'plot');
   canvas.width = 640;
@@ -139,14 +313,15 @@ function plot(values, label, waveform = false) {
   const width = canvas.width;
   const height = canvas.height;
   const pad = 14;
-  ctx.strokeStyle = '#cfe3da';
+  const colors = getComputedStyle(root);
+  ctx.strokeStyle = colors.getPropertyValue('--plot-grid').trim() || '#756285';
   for (const fraction of [.25, .5, .75]) {
     ctx.beginPath();
     ctx.moveTo(pad, height * fraction);
     ctx.lineTo(width - pad, height * fraction);
     ctx.stroke();
   }
-  ctx.strokeStyle = '#158262';
+  ctx.strokeStyle = colors.getPropertyValue('--plot-stroke').trim() || '#a780f2';
   ctx.lineWidth = 3;
   ctx.beginPath();
   let low = data[0];
@@ -176,7 +351,7 @@ function renderSources(body, sources) {
   if (!sources?.length) return;
   const links = element('ul', '');
   for (const source of sources) {
-    const link = sourceLink(source.label || 'Открыть источник', source.url);
+    const link = sourceLink(source.label || t('sourceLink'), source.url);
     if (link) {
       const item = element('li', '');
       item.append(link);
@@ -188,7 +363,7 @@ function renderSources(body, sources) {
 
 function addDtc(body, result) {
   const title = [result.code, result.title].filter(Boolean).join(' · ');
-  body.append(element('h3', '', title || 'Код OBD-II'));
+  body.append(element('h3', '', title || t('kindDtc')));
   if (result.summary) body.append(element('p', '', result.summary));
   if (result.checkpoints?.length) body.append(list(result.checkpoints));
   recommendation(body, result.recommendation);
@@ -197,23 +372,442 @@ function addDtc(body, result) {
 
 function vehicleTitle(record) {
   const {make, model, year, engine} = record?.vehicle || {};
-  return [[make, model].filter(Boolean).join(' '), year ? year + ' г.' : '', engine].filter(Boolean).join(' · ');
+  return [[make, model].filter(Boolean).join(' '), year ? year + t('yearSuffix') : '', engine].filter(Boolean).join(' · ');
+}
+
+function garageId(value) {
+  const id = typeof value === 'string' || typeof value === 'number' ? Number(value) : NaN;
+  return Number.isSafeInteger(id) && id > 0 ? id : undefined;
+}
+
+function vehicleText(value) {
+  return String(value ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function garageModelName(profile) {
+  return [profile.vehicle.make, profile.vehicle.model].filter(Boolean).join(' ');
+}
+
+function garageDisplayName(profile) {
+  return profile.name || garageModelName(profile);
+}
+
+function garageDistinction(profile) {
+  const duplicate = [...garageVehicles.values()].some(other => other.id !== profile.id &&
+    vehicleText(garageDisplayName(profile)) === vehicleText(garageDisplayName(other)) &&
+    vehicleFields.every(field => vehicleText(profile.vehicle[field]) === vehicleText(other.vehicle[field])));
+  return duplicate ? '#' + profile.id : '';
+}
+
+function garageHistoryLabel(profile, record = profile) {
+  const nickname = vehicleText(profile.name) !== vehicleText(garageModelName(profile)) ? profile.name : '';
+  return [nickname, vehicleTitle(record), garageDistinction(profile)].filter(Boolean).join(' · ');
+}
+
+function recordVehicleTitle(record) {
+  const profile = garageVehicles.get(record?.garage_id);
+  return profile ? garageHistoryLabel(profile, record) : vehicleTitle(record);
+}
+
+function fillSymptomVehicle(profile) {
+  if (!symptomsForm) return;
+  for (const field of vehicleFields) symptomsForm.elements.namedItem(field).value = profile.vehicle[field] ?? '';
+  populateModels();
+}
+
+function matchesSymptomVehicle(profile) {
+  return vehicleFields.every(field => vehicleText(symptomsForm.elements.namedItem(field).value) === vehicleText(profile.vehicle[field]));
+}
+
+function selectGarageVehicle(profile) {
+  activeGarageId = profile?.id;
+  savePreference(garageKey, activeGarageId ? String(activeGarageId) : '');
+  if (profile) fillSymptomVehicle(profile);
+  renderGarage();
+  renderCurrentResults();
+}
+
+function syncManualVehicle() {
+  manualVehicleInput = true;
+  const profile = garageVehicles.get(activeGarageId);
+  if (profile && !matchesSymptomVehicle(profile)) selectGarageVehicle();
+}
+
+function renderGarageActivePanel() {
+  if (!garageActivePanel) return;
+  const profile = garageVehicles.get(activeGarageId);
+  garageActivePanel.hidden = !profile;
+  if (!profile) {
+    delete garageActivePanel.dataset.garageId;
+    garageActivePanel.replaceChildren();
+    return;
+  }
+  garageActivePanel.dataset.garageId = profile.id;
+  const summary = element('div', 'garage-active-summary');
+  summary.append(element('h3', '', t('garageActive')), element('p', '', garageHistoryLabel(profile)));
+  const clear = element('button', 'text-button', t('garageClearSelection'));
+  clear.type = 'button';
+  clear.addEventListener('click', () => {
+    selectGarageVehicle();
+    symptomsForm?.elements.namedItem('make').focus({preventScroll: true});
+  });
+  const actions = element('div', 'garage-active-actions');
+  actions.append(clear);
+  garageActivePanel.replaceChildren(summary, actions);
+}
+
+function renderGarageHistoryFilter() {
+  if (!garageHistoryFilter) return;
+  const all = garageHistoryFilter.options[0] || new Option('', '');
+  const options = [...garageVehicles.values()].map(profile => new Option(garageHistoryLabel(profile), profile.id));
+  garageHistoryFilter.replaceChildren(all, ...options);
+  garageHistoryFilter.value = historyGarageId ? String(historyGarageId) : '';
+}
+
+function selectHistoryGarage(id) {
+  if (id !== historyGarageId) historySelection = undefined;
+  historyGarageId = id;
+  renderGarageHistoryFilter();
+  if (location.hash === '#history') openPage(false);
+  else location.hash = 'history';
+}
+
+function renderGarage() {
+  renderGarageActivePanel();
+  renderGarageHistoryFilter();
+  if (!garageList) return;
+  if (!garageVehicles.size) {
+    if (garageStatus === 'loading') showEmpty(garageList, t('garageLoading'), t('garageLoadingHint'), 'car');
+    else if (garageStatus === 'error') showEmpty(garageList, t('garageUnavailable'), t('connectionError'), 'info');
+    else showEmpty(garageList, t('garageEmpty'), t('garageEmptyHint'), 'car');
+    return;
+  }
+  const cards = [];
+  for (const profile of garageVehicles.values()) {
+    const active = profile.id === activeGarageId;
+    const card = element('article', active ? 'garage-vehicle garage-vehicle-active' : 'garage-vehicle');
+    card.dataset.garageId = profile.id;
+    const header = element('header', 'garage-vehicle-head');
+    const title = [garageDisplayName(profile), garageDistinction(profile)].filter(Boolean).join(' · ');
+    header.append(element('h3', '', title));
+    if (active) header.append(element('span', 'garage-vehicle-badge', t('garageActive')));
+    const actions = element('div', 'garage-vehicle-actions');
+    const choose = element('button', 'primary garage-select', t(active ? 'garageGoToDiagnosis' : 'garageUseVehicle'));
+    choose.type = 'button';
+    choose.addEventListener('click', () => {
+      selectGarageVehicle(profile);
+      selectMode('symptoms');
+      location.hash = 'diagnosis';
+    });
+    const history = element('button', 'secondary garage-history', t('garageShowHistory'));
+    history.type = 'button';
+    history.addEventListener('click', () => selectHistoryGarage(profile.id));
+    actions.append(choose, history);
+    card.append(header, element('p', 'garage-vehicle-details', vehicleTitle(profile)), actions);
+    cards.push(card);
+  }
+  garageList.replaceChildren(...cards);
+}
+
+async function loadGarage() {
+  if (!garageForm) return;
+  const requestId = ++garageRequest;
+  try {
+    const {vehicles} = await api('garage');
+    if (requestId !== garageRequest) return;
+    const canRestore = !garageVehicles.has(activeGarageId);
+    garageVehicles.clear();
+    for (const profile of vehicles) garageVehicles.set(profile.id, profile);
+    garageStatus = 'ready';
+    const profile = garageVehicles.get(activeGarageId);
+    if (activeGarageId && (!profile || (manualVehicleInput && !matchesSymptomVehicle(profile)))) selectGarageVehicle();
+    else if (profile && canRestore) fillSymptomVehicle(profile);
+  } catch {
+    if (requestId !== garageRequest) return;
+    garageStatus = 'error';
+  }
+  renderGarage();
+}
+
+garageForm?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const submit = garageForm.querySelector('button[type=submit]');
+  if (submit.disabled) return;
+  const error = garageForm.querySelector('.error');
+  const original = [...submit.childNodes];
+  const requestLanguage = language;
+  submit.disabled = true;
+  submit.dataset.processing = '';
+  submit.textContent = t('processing');
+  error.hidden = true;
+  try {
+    const {vehicle: profile} = await api('garage', jsonPost(Object.fromEntries(new FormData(garageForm))));
+    garageVehicles.set(profile.id, profile);
+    garageStatus = 'ready';
+    garageForm.reset();
+    populateModels();
+    renderGarage();
+    void loadGarage();
+  } catch (failure) {
+    error.textContent = requestLanguage === language ? failure.message : t('serverError');
+    error.hidden = false;
+  } finally {
+    submit.disabled = false;
+    delete submit.dataset.processing;
+    submit.replaceChildren(...original);
+    translateMarkup(submit);
+  }
+});
+
+function renderKnowledge(body, matches) {
+  if (!matches?.length) return;
+  const knowledge = element('section', 'knowledge-results');
+  knowledge.append(element('h3', '', t('knowledgeHeading')));
+  for (const match of matches) {
+    const card = element('section', 'knowledge-card candidate');
+    const header = element('header', 'candidate-header');
+    header.append(element('h4', '', match.title));
+    if (match.urgency) {
+      const urgency = element('span', 'knowledge-urgency', t('urgency', match.urgency));
+      if (match.level) urgency.dataset.urgency = match.level;
+      header.append(urgency);
+    }
+    card.append(header);
+    const context = [match.system, match.applicability].filter(Boolean).join(' · ');
+    if (context) card.append(element('p', 'knowledge-system', context));
+    if (match.causes?.length) card.append(element('h5', 'knowledge-label', t('possibleCauses')), list(match.causes));
+    if (match.checks?.length) card.append(element('h5', 'knowledge-label', t('checkpoints')), list(match.checks));
+    knowledge.append(card);
+  }
+  body.append(knowledge);
+}
+
+function describe(label, value) {
+  const pair = element('div');
+  pair.append(element('dt', '', label), element('dd', '', value));
+  return pair;
+}
+
+function describeClarifications(answers) {
+  const summary = element('dl', 'clarification-answers');
+  for (const answer of answers) summary.append(describe(answer.prompt, answer.label));
+  return summary;
+}
+
+function renderDiagnosisActions(body, result, record) {
+  if (!Number.isSafeInteger(record?.id) || record.id < 1) return;
+  const actions = element('div', 'diagnosis-actions');
+  const discuss = element('button', 'primary discuss-result');
+  discuss.type = 'button';
+  discuss.append(icon('message'), element('span', '', t('discussResult')));
+  discuss.addEventListener('click', () => startDiscussion(record, result));
+  actions.append(discuss);
+  body.append(actions);
+
+  const questions = result.clarifications || [];
+  const answers = result.clarification_answers || [];
+  if (!questions.length && !answers.length) return;
+  const section = element('section', 'clarification-card');
+  if (answers.length) {
+    section.append(element('h3', '', t('clarificationSaved')), describeClarifications(answers));
+  }
+  if (questions.length) {
+    section.append(element('h3', '', t('clarificationHeading')), element('p', '', t('clarificationHint')),
+      clarificationForm(record, questions));
+  }
+  body.append(section);
+}
+
+function clarificationForm(record, questions) {
+  let state = clarificationEdits.get(record.id);
+  if (!state) {
+    state = {choices: new Map(), pending: false};
+    clarificationEdits.set(record.id, state);
+  }
+  const form = element('form', 'clarification-form');
+  const selects = [];
+  const apply = element('button', 'primary clarification-apply');
+  apply.type = 'submit';
+  const error = element('p', 'error clarification-error');
+  error.setAttribute('role', 'alert');
+
+  function updateControls() {
+    for (const select of selects) select.disabled = state.pending;
+    apply.disabled = state.pending || !state.choices.size;
+    apply.textContent = t(state.pending ? 'processing' : 'clarificationApply');
+    apply.toggleAttribute('data-processing', state.pending);
+    error.hidden = !state.error || state.error.language !== language;
+    error.textContent = error.hidden ? '' : state.error.message;
+  }
+
+  for (const question of questions) {
+    const label = element('label', 'clarification-field');
+    const select = element('select', 'clarification-select');
+    select.name = question.id;
+    select.append(new Option(t('clarificationOption'), ''));
+    for (const choice of question.choices) select.append(new Option(choice.label, choice.id));
+    select.value = state.choices.get(question.id) ?? '';
+    select.addEventListener('change', () => {
+      if (select.value) state.choices.set(question.id, select.value);
+      else state.choices.delete(question.id);
+      state.error = undefined;
+      updateControls();
+    });
+    label.append(element('span', '', question.prompt), select);
+    selects.push(select);
+    form.append(label);
+  }
+  form.append(apply, error);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (state.pending || !state.choices.size) return;
+    void refineDiagnosis(record, state, form, updateControls);
+  });
+  updateControls();
+  return form;
+}
+
+async function refineDiagnosis(record, state, form, updateControls) {
+  const requestLanguage = language;
+  const returnFocus = form.contains(document.activeElement);
+  const input = record.input || {};
+  const payload = {
+    ...record.vehicle, symptoms: input.symptoms || '', additional: input.additional || '', dtc: input.dtc || '',
+    clarification_answers: {...input.clarification_answers, ...Object.fromEntries(state.choices)}
+  };
+  if (record.garage_id) payload.garage_id = record.garage_id;
+  state.pending = true;
+  state.error = undefined;
+  updateControls();
+  try {
+    const saved = await api('diagnose', jsonPost(payload));
+    if (!saved.record?.id || !saved.result) throw new Error(t('serverError'));
+    const canRestoreFocus = returnFocus && (form.contains(document.activeElement) || document.activeElement === document.body);
+    const previous = results.get('symptoms');
+    if (previous?.record?.id === record.id) results.set('symptoms', {...previous, ...saved});
+    const refreshHistory = historySelection?.id === record.id;
+    if (refreshHistory) historySelection = saved.record;
+    clarificationEdits.delete(record.id);
+    renderCurrentResults();
+    if (activePage === 'history' && refreshHistory) await showHistory(++pageRequest);
+    if (requestLanguage !== language) await refreshResults();
+    const visible = visibleDiagnosis();
+    if (canRestoreFocus && visible?.record?.id === saved.record.id && document.activeElement === document.body) {
+      const heading = document.querySelector(`#result-${visible.panel} .output h3`);
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({preventScroll: true});
+      }
+    }
+  } catch (failure) {
+    state.error = {language, message: requestLanguage === language ? failure.message : t('serverError')};
+  } finally {
+    state.pending = false;
+    updateControls();
+    if (state.error && !form.isConnected && visibleDiagnosis()?.record?.id === record.id) renderCurrentResults();
+  }
+}
+
+function visibleDiagnosis() {
+  if (activePage === 'history') return {panel: 'history', record: historySelection};
+  if (activePage === 'diagnosis') {
+    const saved = results.get(activeMode);
+    if (saved && resultForActiveVehicle('diagnosis', saved)) return {panel: 'diagnosis', record: saved.record};
+  }
+}
+
+function diagnosisContext(record, result = record.result) {
+  const {input = {}, vehicle, id} = record;
+  const findings = result.knowledge?.length ? result.knowledge : result.candidates || [];
+  const findingTitles = findings.map(item => item.title || item.label).filter(Boolean);
+  return {
+    id, vehicle, symptoms: input.symptoms, additional: input.additional, dtc: input.dtc,
+    finding_titles: findingTitles,
+    clarification_answers: result.clarification_answers || []
+  };
+}
+
+function renderAssistantContext() {
+  if (!assistantContextPanel) return;
+  assistantContextPanel.hidden = !assistantContext;
+  if (!assistantContext) {
+    assistantContextPanel.replaceChildren();
+    delete assistantContextPanel.dataset.diagnosisId;
+    return;
+  }
+  const {id, symptoms, additional, dtc, finding_titles, clarification_answers} = assistantContext;
+  const keepOpen = assistantContextPanel.dataset.diagnosisId === String(id) && assistantContextPanel.querySelector('details')?.open;
+  assistantContextPanel.dataset.diagnosisId = id;
+  const heading = element('div', 'diagnosis-context-heading');
+  const remove = element('button', 'text-button diagnosis-context-remove', t('assistantContextRemove'));
+  remove.type = 'button';
+  remove.addEventListener('click', clearDiscussion);
+  heading.append(element('h3', '', t('assistantContext')), remove);
+  const context = [heading];
+  const vehicle = vehicleTitle(assistantContext);
+  if (vehicle) context.push(element('p', 'result-vehicle', vehicle));
+
+  const specifics = element('dl', 'diagnosis-context-values');
+  if (symptoms) specifics.append(describe(t('assistantContextSymptoms'), symptoms));
+  if (additional) specifics.append(describe(t('assistantContextAdditional'), additional));
+  if (dtc) specifics.append(describe(t('kindDtc'), dtc));
+  const details = element('details', 'diagnosis-context-details');
+  details.open = Boolean(keepOpen);
+  details.append(element('summary', '', t('assistantContextDetails')));
+  if (specifics.childElementCount) details.append(specifics);
+  if (finding_titles?.length) details.append(element('h4', '', t('assistantContextFindings')), list(finding_titles));
+  if (clarification_answers?.length) {
+    details.append(element('h4', '', t('clarificationSaved')), describeClarifications(clarification_answers));
+  }
+  if (details.childElementCount > 1) context.push(details);
+  assistantContextPanel.replaceChildren(...context);
+}
+
+function startDiscussion(record, result) {
+  assistantContext = diagnosisContext(record, result);
+  results.delete('assistant');
+  renderAssistantContext();
+  if (location.hash !== '#assistant') {
+    location.hash = 'assistant';
+    openPage(false);
+  }
+  const issue = assistantForm.elements.namedItem('issue');
+  issue.value = t('discussQuestion');
+  assistantForm.requestSubmit();
+  issue.focus({preventScroll: true});
+}
+
+function clearDiscussion() {
+  assistantContext = undefined;
+  pendingForms.get(assistantForm)?.controller.abort();
+  results.delete('assistant');
+  assistantForm.querySelector('.error').hidden = true;
+  renderCurrentResults();
+  assistantForm.elements.namedItem('issue').focus({preventScroll: true});
 }
 
 function renderResult(container, kind, result, record) {
   const body = element('div', 'output');
-  const vehicle = vehicleTitle(record);
+  const vehicle = recordVehicleTitle(record);
   if (vehicle) body.append(element('p', 'result-vehicle', vehicle));
 
   if (kind === 'diagnosis') {
-    const heading = result.candidates?.length ? 'Категории по описанию симптомов' :
-      result.status === 'unavailable' ? 'Модель недоступна' : 'Нужно больше подробностей';
-    body.append(element('h3', '', heading));
+    const urgent = result.knowledge?.some(match => match.level === 'high');
+    if (!urgent) renderDiagnosisActions(body, result, record);
+    renderKnowledge(body, result.knowledge);
+    if (urgent) renderDiagnosisActions(body, result, record);
+    const hasCategories = Boolean(result.candidates?.length);
+    const hasOtherResults = Boolean(result.knowledge?.length || result.dtc);
+    if (hasCategories || !hasOtherResults) {
+      const heading = hasCategories ? 'candidateHeading' :
+        result.status === 'unavailable' ? 'diagnosisUnavailable' : 'diagnosisDetails';
+      body.append(element('h3', '', t(heading)));
+    }
     for (const candidate of result.candidates || []) {
       const section = element('section', 'candidate');
       const heading = element('header', 'candidate-header');
       const score = element('span', '', percent(candidate.score));
-      score.title = 'Балл модели для категории жалобы';
+      score.title = t('candidateScore');
       heading.append(element('strong', '', candidate.label), score);
       const track = element('div', 'probability-track');
       track.setAttribute('aria-hidden', 'true');
@@ -225,44 +819,48 @@ function renderResult(container, kind, result, record) {
       if (candidate.checks?.length) section.append(list(candidate.checks));
       body.append(section);
     }
-    if (result.note) body.append(element('p', '', result.note));
+    if (result.note && (hasCategories || !hasOtherResults)) body.append(element('p', '', result.note));
     if (result.vehicle_note) body.append(element('p', '', result.vehicle_note));
     if (result.dtc) addDtc(body, result.dtc);
   } else if (kind === 'dtc') {
     addDtc(body, result);
   } else {
-    body.append(element('h3', '', result.title || kinds[kind]));
+    body.append(element('h3', '', result.title || t(kinds[kind] || 'check')));
     if (result.summary) body.append(element('p', '', result.summary));
+    if (kind === 'assistant') {
+      renderKnowledge(body, result.knowledge);
+      if (result.dtc) addDtc(body, result.dtc);
+    }
     if (kind === 'audio') {
       body.append(metrics([
-        ['Длительность', number(result.duration_seconds, ' с')],
-        ['Частота выборки', number(result.sample_rate_hz, ' Гц')],
-        ['Каналы', number(result.channels)], ['Пик спектра', number(result.dominant_frequency_hz, ' Гц')],
-        ['Среднекв. уровень', number(result.rms_dbfs, ' dBFS')], ['Пиковый уровень', number(result.peak_dbfs, ' dBFS')]
+        [t('duration'), number(result.duration_seconds, ' с')],
+        [t('sampleRate'), number(result.sample_rate_hz, ' Гц')],
+        [t('channels'), number(result.channels)], [t('dominantFrequency'), number(result.dominant_frequency_hz, ' Гц')],
+        [t('rmsLevel'), number(result.rms_dbfs, ' dBFS')], [t('peakLevel'), number(result.peak_dbfs, ' dBFS')]
       ]));
-      if (result.waveform?.length) body.append(plot(result.waveform, 'Пиковая амплитуда сигнала по времени', true));
+      if (result.waveform?.length) body.append(plot(result.waveform, t('waveformLabel'), true));
     } else if (kind === 'fuel') {
       body.append(metrics([
-        ['Текущий', number(result.actual, ' л/100 км')],
-        [result.baseline_source === 'history' ? 'Из истории' : 'Обычный', number(result.baseline, ' л/100 км')],
-        ['Изменение', number(result.delta_pct, ' %')]
+        [t('currentFuel'), number(result.actual, ' л/100 км')],
+        [t(result.baseline_source === 'history' ? 'historicalFuel' : 'normalFuel'), number(result.baseline, ' л/100 км')],
+        [t('change'), number(result.delta_pct, ' %')]
       ]));
-      if (result.history?.length > 1) body.append(plot(result.history, 'Расход по сохранённым замерам, л/100 км'));
+      if (result.history?.length > 1) body.append(plot(result.history, t('fuelPlot')));
     } else if (kind === 'telemetry') {
       const latest = result.latest || {};
       body.append(metrics([
-        ['Замеры', number(result.sample_count)], ['Температура', number(latest.coolant_c, ' °C')],
-        ['Обороты', number(latest.rpm, ' об/мин')], ['Скорость', number(latest.speed_kmh, ' км/ч')]
+        [t('measurements'), number(result.sample_count)], [t('temperature'), number(latest.coolant_c, ' °C')],
+        [t('revolutions'), number(latest.rpm, t('rpm'))], [t('speed'), number(latest.speed_kmh, t('speedUnit'))]
       ]));
-      if (result.samples?.length) body.append(plot(result.samples.map(sample => sample.coolant_c), 'Температура охлаждающей жидкости за поездку, °C'));
-      const link = element('a', 'source-link', 'Оценить тренд');
+      if (result.samples?.length) body.append(plot(result.samples.map(sample => sample.coolant_c), t('temperaturePlot')));
+      const link = element('a', 'source-link', t('evaluateTrend'));
       link.href = '#prediction';
       body.append(link);
     } else if (kind === 'prediction') {
       body.append(metrics([
-        ['Последний замер', number(result.current_c, ' °C')],
-        ['Через ' + number(result.horizon_seconds, ' с'), number(result.projected_c, ' °C')],
-        ['Тренд', number(result.slope_c_per_min, ' °C/мин')],
+        [t('latestMeasurement'), number(result.current_c, ' °C')],
+        [t('horizon', number(result.horizon_seconds, ' с')), number(result.projected_c, ' °C')],
+        [t('trend'), number(result.slope_c_per_min, ' °C/мин')],
         ['R²', number(result.r_squared)]
       ]));
     }
@@ -281,10 +879,7 @@ function selectMode(mode) {
     tab.tabIndex = selected ? 0 : -1;
     document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
   }
-  const container = document.getElementById('result-diagnosis');
-  const saved = modeResults.get(mode);
-  if (saved) renderResult(container, saved.kind, saved.result, saved.record);
-  else showEmpty(container, 'Здесь появится результат', modes[mode], 'activity');
+  renderCurrentResults();
 }
 
 for (const [index, tab] of tabs.entries()) {
@@ -300,79 +895,176 @@ for (const [index, tab] of tabs.entries()) {
 }
 
 function readError(data) {
-  return typeof data.error === 'string' ? data.error : 'Сервер не смог обработать запрос. Попробуйте ещё раз.';
+  return typeof data.error === 'string' ? data.error : t('serverError');
 }
 
-async function api(endpoint, options) {
+async function api(endpoint, options = {}) {
   let response;
+  const headers = new Headers(options.headers);
+  headers.set('Accept-Language', language);
   try {
-    response = await fetch('/api/' + endpoint, options);
+    response = await fetch('/api/' + endpoint, {...options, headers});
   } catch {
-    throw new Error('Не удалось подключиться к локальному серверу.');
+    throw new Error(t('connectionError'));
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(readError(data));
   return data;
 }
 
-document.querySelectorAll('.check-form').forEach(form => {
+function jsonPost(values) {
+  return {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(values)};
+}
+
+const outputPanels = {
+  diagnosis: ['emptyDiagnosis', () => modes[activeMode], 'activity'],
+  prediction: ['emptyPrediction', () => 'emptyPredictionHint', 'trend'],
+  assistant: ['emptyAssistant', () => 'emptyAssistantHint', 'message']
+};
+
+function resultForActiveVehicle(destination, saved) {
+  return destination === 'assistant' || saved.garageScope === garageVehicles.get(activeGarageId)?.id;
+}
+
+function renderCurrentResults() {
+  for (const [destination, [title, hint, iconName]] of Object.entries(outputPanels)) {
+    const container = document.getElementById('result-' + destination);
+    const saved = results.get(destination === 'diagnosis' ? activeMode : destination);
+    if (saved && resultForActiveVehicle(destination, saved)) renderResult(container, saved.kind, saved.result, saved.record);
+    else if (destination === 'assistant' && assistantContext && pendingForms.has(assistantForm)) {
+      showEmpty(container, t('assistantReading'), t('assistantReadingHint'), 'message');
+    }
+    else showEmpty(container, t(title), t(hint()), iconName);
+  }
+  if (historySelection) {
+    renderResult(document.getElementById('result-history'), historySelection.kind, historySelection.result, historySelection);
+  }
+  renderAssistantContext();
+}
+
+async function refreshResults(historyPromise = api('history')) {
+  const requestedLanguage = language;
+  try {
+    const {items} = await historyPromise;
+    if (requestedLanguage !== language) return;
+    const records = new Map(items.map(record => [record.id, record]));
+    for (const [destination, saved] of results) {
+      const localRecord = records.get(saved.record?.id);
+      if (localRecord) results.set(destination, {...saved, record: localRecord, result: {...saved.result, ...localRecord.result}});
+    }
+    if (historySelection) historySelection = records.get(historySelection.id) || historySelection;
+    if (assistantContext) {
+      const reply = records.get(results.get('assistant')?.record?.id)?.result?.diagnosis_context;
+      const source = records.get(assistantContext.id);
+      if (reply?.id === assistantContext.id) assistantContext = reply;
+      else if (source) assistantContext = diagnosisContext(source);
+    }
+    renderCurrentResults();
+  } catch { /* Keep the displayed result if the server is temporarily unreachable. */ }
+}
+
+document.querySelectorAll('.check-form[data-endpoint]').forEach(form => {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const endpoint = form.dataset.endpoint;
     const destination = form.dataset.result;
     const mode = activeMode;
+    const requestLanguage = language;
     const submit = form.querySelector('button[type=submit]');
     const error = form.querySelector('.error');
-    const original = [...submit.childNodes];
+    const previous = pendingForms.get(form);
+    previous?.controller.abort();
+    const pending = {original: previous?.original || [...submit.childNodes], controller: new AbortController()};
+    pendingForms.set(form, pending);
+    const linkedId = endpoint === 'assistant' ? assistantContext?.id : undefined;
+    const activeProfile = garageVehicles.get(activeGarageId);
+    if (endpoint === 'diagnose' && activeProfile && !matchesSymptomVehicle(activeProfile)) syncManualVehicle();
+    const selectedGarage = linkedId ? undefined : garageVehicles.get(activeGarageId)?.id;
     const formData = new FormData(form);
-    const options = {method: 'POST', body: formData};
+    let options = {method: 'POST', body: formData};
     if (form.enctype !== 'multipart/form-data') {
-      options.headers = {'Content-Type': 'application/json'};
-      options.body = JSON.stringify(Object.fromEntries(formData));
+      const values = Object.fromEntries(formData);
+      if (linkedId) values.diagnosis_id = linkedId;
+      if (selectedGarage) values.garage_id = selectedGarage;
+      options = jsonPost(values);
+    } else if (selectedGarage) {
+      formData.set('garage_id', String(selectedGarage));
     }
+    options.signal = pending.controller.signal;
     submit.disabled = true;
-    submit.replaceChildren(document.createTextNode('Обрабатываем…'));
+    submit.dataset.processing = '';
+    submit.textContent = t('processing');
     error.hidden = true;
+    if (linkedId && !results.has('assistant')) {
+      showEmpty(document.getElementById('result-assistant'), t('assistantReading'), t('assistantReadingHint'), 'message');
+    }
     try {
       const data = await api(endpoint, options);
+      if (pending.controller.signal.aborted) return;
+      if (endpoint === 'assistant' && linkedId !== assistantContext?.id) return;
       const kind = data.record?.kind || (endpoint === 'diagnose' ? 'diagnosis' : endpoint);
-      if (destination === 'diagnosis') modeResults.set(mode, {kind, ...data});
-      if (destination !== 'diagnosis' || mode === activeMode) {
+      const saved = {kind, ...data, garageScope: selectedGarage};
+      results.set(destination === 'diagnosis' ? mode : destination, saved);
+      if ((destination !== 'diagnosis' || mode === activeMode) && resultForActiveVehicle(destination, saved)) {
         renderResult(document.getElementById('result-' + destination), kind, data.result, data.record);
       }
+      if (linkedId && data.result?.diagnosis_context?.id === linkedId && requestLanguage === language) {
+        assistantContext = data.result.diagnosis_context;
+        renderAssistantContext();
+      }
+      if (requestLanguage !== language) void refreshResults();
     } catch (failure) {
-      error.textContent = failure.message;
-      error.hidden = false;
+      if (!pending.controller.signal.aborted) {
+        error.textContent = requestLanguage === language ? failure.message : t('serverError');
+        error.hidden = false;
+      }
     } finally {
-      submit.disabled = false;
-      submit.replaceChildren(...original);
+      if (pendingForms.get(form) === pending) {
+        pendingForms.delete(form);
+        submit.disabled = false;
+        delete submit.dataset.processing;
+        submit.replaceChildren(...pending.original);
+        translateMarkup(submit);
+        if (linkedId && !results.has('assistant')) renderCurrentResults();
+      }
     }
   });
 });
 
-const examples = {
-  symptoms: {
-    make: 'Haval', model: 'M6', year: '2024', engine: '1.5 Turbo',
-    symptoms: 'При запуске двигателя слышен странный стук.',
-    additional: 'Увеличился расход топлива.', dtc: ''
-  },
+const fixedExamples = {
   dtc: {code: 'P0301'},
   fuel: {actual: '10.8', baseline: '8.7'}
 };
+let nextSymptomExample = 0;
 
 document.querySelectorAll('[data-example]').forEach(button => {
   button.addEventListener('click', () => {
     const form = button.closest('[role=tabpanel]').querySelector('form');
-    for (const [name, value] of Object.entries(examples[button.dataset.example])) {
+    const mode = button.dataset.example;
+    let example = fixedExamples[mode];
+    if (mode === 'symptoms') {
+      const preset = formExamples.symptoms[nextSymptomExample];
+      const {make, model, year, engine, dtc} = preset;
+      example = {make, model, year, engine, dtc, ...preset[language]};
+      nextSymptomExample = (nextSymptomExample + 1) % formExamples.symptoms.length;
+      button.querySelector('[data-i18n]').dataset.i18n = 'next_example';
+      translateMarkup(button);
+    }
+    for (const [name, value] of Object.entries(example)) {
       form.elements.namedItem(name).value = value;
+    }
+    if (mode === 'symptoms') {
+      syncManualVehicle();
+      populateModels();
     }
   });
 });
 
-document.querySelectorAll('[data-question]').forEach(button => {
+const questionButtons = document.querySelectorAll('[data-question-index]');
+questionButtons.forEach(button => {
   button.addEventListener('click', () => {
     const field = button.closest('form').elements.namedItem('issue');
-    field.value = button.dataset.question;
+    field.value = formExamples.questions[button.dataset.questionIndex][language].question;
     field.focus();
   });
 });
@@ -383,25 +1075,38 @@ document.querySelectorAll('input[type=file]').forEach(field => {
   });
 });
 
-async function showHistory() {
+function historyEndpoint() {
+  return historyGarageId ? 'history?garage_id=' + historyGarageId : 'history';
+}
+
+async function showHistory(requestId, historyPromise = api(historyEndpoint())) {
   const root = document.getElementById('history-list');
   const result = document.getElementById('result-history');
-  showEmpty(root, 'Загрузка истории…', 'Читаем сохранённые проверки.', 'history');
-  showEmpty(result, 'Проверка не выбрана', 'Выберите запись в списке.', 'report');
+  showEmpty(root, t('historyLoading'), t('historyLoadingHint'), 'history');
+  if (!historySelection) showEmpty(result, t('historySelect'), t('historySelectHint'), 'report');
   try {
-    const {items} = await api('history');
+    const {items} = await historyPromise;
+    if (garageStatus === 'loading') await initialGarageLoad;
+    if (requestId !== pageRequest) return;
     if (!items.length) {
-      showEmpty(root, 'История пуста', 'После первой проверки результат появится здесь.', 'history');
+      historySelection = undefined;
+      showEmpty(root, t('historyEmpty'), t(historyGarageId ? 'garageHistoryEmptyHint' : 'historyEmptyHint'), 'history');
+      showEmpty(result, t('historySelect'), t('historySelectHint'), 'report');
       return;
     }
     const entries = element('div', 'history-list');
+    const selectedId = historySelection?.id;
+    historySelection = undefined;
     for (const record of items) {
       const button = element('button', 'history-item');
       button.type = 'button';
-      button.setAttribute('aria-pressed', 'false');
+      const selected = record.id === selectedId;
+      button.classList.toggle('is-current', selected);
+      button.setAttribute('aria-pressed', String(selected));
       const date = new Date(record.created_at);
-      const metadata = [Number.isFinite(date.getTime()) ? dateFormat.format(date) : '', vehicleTitle(record), record.input?.filename].filter(Boolean).join(' · ');
-      button.append(element('strong', '', kinds[record.kind] || 'Проверка'), element('span', '', metadata));
+      const metadata = [Number.isFinite(date.getTime()) ? formats[language].date.format(date) : '', recordVehicleTitle(record), record.input?.filename].filter(Boolean).join(' · ');
+      button.append(element('strong', '', t(kinds[record.kind] || 'check')), element('span', '', metadata));
+      if (selected) historySelection = record;
       button.addEventListener('click', () => {
         for (const previous of entries.querySelectorAll('.is-current')) {
           previous.classList.remove('is-current');
@@ -409,63 +1114,174 @@ async function showHistory() {
         }
         button.classList.add('is-current');
         button.setAttribute('aria-pressed', 'true');
+        historySelection = record;
         renderResult(result, record.kind, record.result, record);
       });
       entries.append(button);
     }
     root.replaceChildren(entries);
+    if (historySelection) renderResult(result, historySelection.kind, historySelection.result, historySelection);
+    else showEmpty(result, t('historySelect'), t('historySelectHint'), 'report');
   } catch (failure) {
-    showEmpty(root, 'История недоступна', failure.message, 'info');
+    if (requestId === pageRequest) showEmpty(root, t('historyUnavailable'), failure.message, 'info');
   }
 }
 
-async function showModel() {
+async function showModel(requestId) {
   const root = document.getElementById('model-content');
-  showEmpty(root, 'Загрузка метрик…', 'Читаем отчёт обучения.', 'layers');
+  showEmpty(root, t('modelLoading'), t('modelLoadingHint'), 'layers');
   try {
     const {result} = await api('model');
+    if (requestId !== pageRequest) return;
     const body = element('div', 'output');
-    body.append(element('h3', '', result.name || 'Классификация по описанию'));
+    body.append(element('h3', '', result.name || t('modelTitle')));
     if (result.status === 'unavailable') {
-      body.append(element('p', '', 'Файл с метриками пока недоступен.'));
+      body.append(element('p', '', t('modelFileUnavailable')));
     } else {
       body.append(metrics([
-        ['Точность', percent(result.accuracy)], ['Macro-F1', metricFormat.format(result.macro_f1)],
-        ['Тестовые обращения', number(result.test_size)], ['Обучающие обращения', number(result.train_size)]
+        [t('accuracy'), percent(result.accuracy)], ['Macro-F1', Number.isFinite(result.macro_f1) ? formats[language].metric.format(result.macro_f1) : '—'],
+        [t('testReports'), number(result.test_size)], [t('trainingReports'), number(result.train_size)]
       ]));
-      body.append(element('p', '', 'Модель классифицирует описания по категориям компонентов из обращений NHTSA. Тестовая выборка содержит отдельные сочетания марки и модели.'));
-      body.append(element('p', '', 'Метрики измерены на англоязычных обращениях. Для русского ввода используется словарь автомобильных фраз, качество русского ввода отдельно не измерялось.'));
+      body.append(element('p', '', t('modelDetails')), element('p', '', t('modelLanguage')));
       if (result.classes?.length) {
-        body.append(element('h4', '', 'Категории компонентов'));
+        body.append(element('h4', '', t('modelCategories')));
         body.append(list(result.classes.map(item => typeof item === 'string' ? item : item.label || item.id)));
       }
     }
-    const source = sourceLink(result.source_name || 'Источник данных NHTSA', result.source_url);
+    const source = sourceLink(result.source_name || t('modelSource'), result.source_url);
     if (source) body.append(source);
     root.replaceChildren(body);
   } catch (failure) {
-    showEmpty(root, 'Метрики недоступны', failure.message, 'info');
+    if (requestId === pageRequest) showEmpty(root, t('modelUnavailable'), failure.message, 'info');
   }
 }
 
-function openPage() {
+function openPage(scroll = true, historyPromise) {
   const hash = location.hash.slice(1);
-  const active = Object.hasOwn(pages, hash) ? hash : 'diagnosis';
-  document.querySelectorAll('.page').forEach(page => { page.hidden = page.id !== 'page-' + active; });
+  const requestId = ++pageRequest;
+  activePage = Object.hasOwn(pages, hash) ? hash : 'diagnosis';
+  document.querySelectorAll('.page').forEach(page => { page.hidden = page.id !== 'page-' + activePage; });
   document.querySelectorAll('.menu-link').forEach(link => {
-    const selected = link.dataset.page === active;
+    const selected = link.dataset.page === activePage;
     link.classList.toggle('is-active', selected);
     if (selected) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
-  document.getElementById('location-name').textContent = pages[active];
-  if (active === 'history') void showHistory();
-  if (active === 'model') void showModel();
-  window.scrollTo(0, 0);
+  document.getElementById('location-name').textContent = t(pages[activePage]);
+  if (activePage === 'diagnosis') renderCurrentResults();
+  else if (activePage === 'history') void showHistory(requestId, historyPromise);
+  else if (activePage === 'garage' && garageStatus === 'error') void loadGarage();
+  if (activePage === 'model') void showModel(requestId);
+  if (scroll) window.scrollTo(0, 0);
 }
 
+const catalogMake = document.querySelector('#symptoms-form [name="make"]');
+const garageMake = garageForm?.elements.namedItem('make');
+const makes = document.getElementById('makes');
+const models = document.getElementById('models');
+const garageModels = document.getElementById('garage-model-options');
+const vehicleCatalog = new Map();
+let catalogStats = {};
+
+function makeKey(make) {
+  return make.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
+}
+
+function catalogOptions(values) {
+  return values.map(value => {
+    const option = document.createElement('option');
+    option.value = value;
+    return option;
+  });
+}
+
+function populateModels() {
+  for (const [field, datalist] of [[catalogMake, models], [garageMake, garageModels]]) {
+    if (field && datalist) datalist.replaceChildren(...catalogOptions(vehicleCatalog.get(makeKey(field.value)) || []));
+  }
+}
+
+function showCatalogStats() {
+  for (const item of document.querySelectorAll('[data-catalog-stat]')) {
+    const value = catalogStats[item.dataset.catalogStat];
+    if (Number.isFinite(value)) item.textContent = number(value);
+  }
+}
+
+async function loadCatalog() {
+  try {
+    const {vehicles, stats} = await api('catalog');
+    if (!Array.isArray(vehicles)) return;
+    catalogStats = stats || {};
+    for (const vehicle of vehicles) {
+      for (const name of [vehicle.make, ...(vehicle.aliases || [])]) {
+        if (typeof name === 'string') vehicleCatalog.set(makeKey(name), vehicle.models);
+      }
+    }
+    makes?.replaceChildren(...catalogOptions(vehicles.map(vehicle => vehicle.make)));
+    populateModels();
+    showCatalogStats();
+  } catch { /* Vehicle fields remain usable as free text. */ }
+}
+
+function applyTheme() {
+  root.dataset.theme = theme;
+  if (themeSelect) themeSelect.value = theme;
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.content = getComputedStyle(root).getPropertyValue('--page').trim();
+}
+
+function applyLanguage() {
+  root.lang = language;
+  if (languageSelect) languageSelect.value = language;
+  translateMarkup();
+  for (const button of questionButtons) {
+    const preset = formExamples.questions[button.dataset.questionIndex][language];
+    button.textContent = preset.label;
+    button.title = preset.question;
+  }
+  showCatalogStats();
+  renderGarage();
+  for (const button of document.querySelectorAll('[data-processing]')) button.textContent = t('processing');
+}
+
+themeSelect?.addEventListener('change', () => {
+  if (!supportedThemes.includes(themeSelect.value)) return;
+  theme = themeSelect.value;
+  savePreference(themeKey, theme);
+  applyTheme();
+  renderCurrentResults();
+});
+
+languageSelect?.addEventListener('change', () => {
+  if (!supportedLanguages.includes(languageSelect.value)) return;
+  language = languageSelect.value;
+  savePreference(languageKey, language);
+  const url = new URL(location.href);
+  url.searchParams.set('lang', language);
+  history.replaceState(history.state, '', url);
+  applyLanguage();
+  for (const error of document.querySelectorAll('.check-form .error, #garage-form .error')) error.hidden = true;
+  renderCurrentResults();
+  const historyPromise = activePage === 'history' || results.size || historySelection || assistantContext ? api('history') : undefined;
+  openPage(false, historyGarageId ? undefined : historyPromise);
+  if (historyPromise) void refreshResults(historyPromise);
+});
+
+catalogMake?.addEventListener('input', populateModels);
+catalogMake?.addEventListener('change', populateModels);
+garageMake?.addEventListener('input', populateModels);
+garageMake?.addEventListener('change', populateModels);
+garageHistoryFilter?.addEventListener('change', () => selectHistoryGarage(garageId(garageHistoryFilter.value)));
+for (const name of vehicleFields) {
+  const field = symptomsForm?.elements.namedItem(name);
+  field?.addEventListener('input', syncManualVehicle);
+  field?.addEventListener('change', syncManualVehicle);
+}
+applyTheme();
+applyLanguage();
 selectMode(activeMode);
-showEmpty(document.getElementById('result-prediction'), 'Здесь появится прогноз', 'Рассчитайте тренд по журналу поездки.', 'trend');
-showEmpty(document.getElementById('result-assistant'), 'Здесь появится ответ', 'Введите код или автомобильный термин.', 'message');
-window.addEventListener('hashchange', openPage);
+window.addEventListener('hashchange', () => openPage());
+initialGarageLoad = loadGarage();
 openPage();
+void loadCatalog();

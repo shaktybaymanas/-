@@ -10,13 +10,27 @@ import sqlite3
 from flask import Flask, current_app, jsonify, render_template, request
 from werkzeug.exceptions import BadRequest, RequestEntityTooLarge
 
+import assistant_context
+import car_knowledge
+import clarifications
 import diagnosis
+import garage_store
+from result_locale import localize_result, translate_message
+from ui_text import TRANSLATIONS, translate
 import vehicle_modules
 
 
 HISTORY_LIMIT = 50
 AUDIO_MAX_BYTES = 12 * 1024 * 1024
 TELEMETRY_MAX_BYTES = 1024 * 1024
+
+
+def request_language(*, page: bool = False) -> str:
+    if page:
+        for preference in (request.args.get("lang"), request.cookies.get("ai-car-doctor.language")):
+            if preference in {"ru", "kk"}:
+                return preference
+    return request.accept_languages.best_match(("ru", "kk")) or "ru"
 
 
 def create_app(config: dict | None = None) -> Flask:
@@ -29,10 +43,13 @@ def create_app(config: dict | None = None) -> Flask:
     if config:
         app.config.update(config)
     app.json.ensure_ascii = False
+    with (Path(app.root_path) / "data" / "examples.json").open(encoding="utf-8") as source:
+        examples = json.load(source)
 
     database = Path(app.config["DATABASE"])
     database.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(database)) as connection, connection:
+    with closing(sqlite3.connect(database, timeout=10)) as connection, connection:
+        connection.execute("BEGIN IMMEDIATE")
         connection.execute("""
             CREATE TABLE IF NOT EXISTS history (
                 id INTEGER PRIMARY KEY,
@@ -47,49 +64,94 @@ def create_app(config: dict | None = None) -> Flask:
         connection.execute("""
             CREATE INDEX IF NOT EXISTS history_lookup ON history (kind, vehicle_key, id)
         """)
+        garage_store.initialize(connection)
 
     @app.errorhandler(ValueError)
     def invalid_input(error: ValueError):
-        return jsonify(error=str(error)), 400
+        return jsonify(error=translate_message(str(error), request_language())), 400
 
     @app.errorhandler(BadRequest)
     def malformed_request(_error: BadRequest):
-        return jsonify(error="Не удалось прочитать запрос. Проверьте данные и повторите попытку."), 400
+        message = "Не удалось прочитать запрос. Проверьте данные и повторите попытку."
+        return jsonify(error=translate_message(message, request_language())), 400
 
     @app.errorhandler(RequestEntityTooLarge)
     def too_large(_error: RequestEntityTooLarge):
-        return jsonify(error="Запрос слишком большой. Допустимо до 12 МБ для WAV и до 1 МБ для CSV."), 413
+        message = "Запрос слишком большой. Допустимо до 12 МБ для WAV и до 1 МБ для CSV."
+        return jsonify(error=translate_message(message, request_language())), 413
 
     @app.get("/")
     def index():
-        return render_template("index.html")
+        language = request_language(page=True)
+        theme = "light" if request.cookies.get("ai-car-doctor.theme") == "light" else "dark"
+        return render_template(
+            "index.html", lang=language, theme=theme, t=lambda key: translate(key, language),
+            ui_translations=TRANSLATIONS, catalog_stats=car_knowledge.stats(),
+            vehicle_catalog=car_knowledge.catalog(), examples=examples,
+        )
+
+    @app.get("/api/catalog")
+    def catalog():
+        return jsonify(vehicles=car_knowledge.catalog(), stats=car_knowledge.stats())
 
     @app.get("/api/model")
     def model():
-        return jsonify(result=diagnosis.model_info())
+        return jsonify(result=localize_result(diagnosis.model_info(), request_language()))
+
+    @app.get("/api/garage")
+    def garage():
+        with closing(connect_history()) as connection:
+            return jsonify(vehicles=garage_store.all_vehicles(connection))
+
+    @app.post("/api/garage")
+    def add_to_garage():
+        data = json_object()
+        vehicle = read_vehicle(data)
+        if not vehicle.get("make") or not vehicle.get("model"):
+            raise ValueError("Укажите марку и модель автомобиля.")
+        name = read_text(data, "name", 64, "Название автомобиля")
+        with closing(connect_history()) as connection, connection:
+            saved = garage_store.add_vehicle(connection, name, vehicle_key(vehicle), vehicle)
+        return jsonify(vehicle=saved), 201
 
     @app.get("/api/history")
     def history():
-        return jsonify(items=read_history(limit=HISTORY_LIMIT))
+        language = request_language()
+        garage_id = read_garage_id(request.args.get("garage_id"))
+        vehicle = require_garage_vehicle(garage_id)["vehicle"] if garage_id is not None else None
+        items = read_history(limit=HISTORY_LIMIT, vehicle=vehicle, garage_id=garage_id)
+        for item in items:
+            item["result"] = localize_result(item["result"], language)
+        return jsonify(items=items)
 
     @app.post("/api/diagnose")
     def diagnose():
         data = json_object()
-        vehicle = read_vehicle(data)
+        vehicle, garage_id = check_vehicle(data)
         symptoms = read_text(data, "symptoms", 2000, "Симптомы")
         additional = read_text(data, "additional", 1200, "Дополнительные симптомы")
         code = read_text(data, "dtc", 20, "Код OBD-II").upper()
         if not (symptoms or additional or code):
             raise ValueError("Опишите симптомы или укажите код OBD-II.")
+        answers = clarifications.read_answers(data.get("clarification_answers"))
 
         dtc_result = vehicle_modules.lookup_dtc(code) if code else None
-        result = diagnosis.diagnose("\n".join(filter(None, (symptoms, additional))))
+        description = "\n".join(filter(None, (symptoms, additional)))
+        evidence_language = "kk" if diagnosis.KAZAKH_LETTERS.search(description) else "ru"
+        description_with_answers = "\n".join(filter(None, (
+            description, *clarifications.answer_fragments(answers, evidence_language),
+        )))
+        result = diagnosis.diagnose(description_with_answers)
         result = {**result, "dtc": dtc_result}
+        add_knowledge(result, description_with_answers, vehicle)
+        knowledge_ids = {item["id"] for item in result["knowledge"]}
+        add_clarifications(result, description, knowledge_ids, answers)
         if vehicle.get("make", "").casefold() in {"haval", "хавал"}:
             result["vehicle_note"] = "Отдельная оценка модели для автомобилей Haval не проводилась."
-        return save_result(
-            "diagnosis", vehicle, {"symptoms": symptoms, "additional": additional, "dtc": code}, result
-        )
+        inputs = {"symptoms": symptoms, "additional": additional, "dtc": code}
+        if answers:
+            inputs["clarification_answers"] = answers
+        return save_result("diagnosis", vehicle, inputs, result, garage_id=garage_id)
 
     @app.post("/api/dtc")
     def dtc():
@@ -97,50 +159,55 @@ def create_app(config: dict | None = None) -> Flask:
         code = read_text(data, "code", 20, "Код OBD-II").upper()
         if not code:
             raise ValueError("Введите код OBD-II, например P0301.")
-        return save_result("dtc", read_vehicle(data), {"code": code}, vehicle_modules.lookup_dtc(code))
+        vehicle, garage_id = check_vehicle(data)
+        return save_result("dtc", vehicle, {"code": code}, vehicle_modules.lookup_dtc(code), garage_id=garage_id)
 
     @app.post("/api/audio")
     def audio():
-        vehicle = read_vehicle(request.form)
+        vehicle, garage_id = check_vehicle(request.form)
         filename, content = read_upload("WAV", AUDIO_MAX_BYTES)
         result = vehicle_modules.analyze_audio(content)
-        return save_result("audio", vehicle, {"filename": filename}, result)
+        return save_result("audio", vehicle, {"filename": filename}, result, garage_id=garage_id)
 
     @app.post("/api/fuel")
     def fuel():
         data = json_object()
-        vehicle = read_vehicle(data)
+        vehicle, garage_id = check_vehicle(data)
         actual = read_number(data, "actual", "Фактический расход", required=True)
         baseline = read_number(data, "baseline", "Обычный расход")
-        recent_records = read_history(kind="fuel", vehicle=vehicle, limit=12)
+        recent_records = read_history(kind="fuel", vehicle=vehicle, garage_id=garage_id, limit=12)
         previous_values = [record["input"]["actual"] for record in reversed(recent_records)]
         result = vehicle_modules.analyze_fuel(actual, baseline=baseline, history=previous_values)
-        return save_result("fuel", vehicle, {"actual": actual, "baseline": baseline}, result)
+        return save_result("fuel", vehicle, {"actual": actual, "baseline": baseline}, result, garage_id=garage_id)
 
     @app.post("/api/telemetry")
     def telemetry():
-        vehicle = read_vehicle(request.form)
+        vehicle, garage_id = check_vehicle(request.form)
         filename, content = read_upload("CSV", TELEMETRY_MAX_BYTES)
         result = vehicle_modules.analyze_telemetry(content)
-        return save_result("telemetry", vehicle, {"filename": filename}, result)
+        return save_result("telemetry", vehicle, {"filename": filename}, result, garage_id=garage_id)
 
     @app.post("/api/prediction")
     def prediction():
         data = json_object() if request.is_json else request.form
-        vehicle = read_vehicle(data)
+        vehicle, garage_id = check_vehicle(data)
         if request.files.get("file"):
             filename, content = read_upload("CSV", TELEMETRY_MAX_BYTES)
             telemetry_result = vehicle_modules.analyze_telemetry(content)
             source = {"filename": filename}
         else:
-            latest = read_history(kind="telemetry", vehicle=vehicle or None, limit=1, include_samples=True)
+            latest = read_history(
+                kind="telemetry", vehicle=vehicle or None, garage_id=garage_id, limit=1, include_samples=True,
+            )
             if not latest:
                 raise ValueError("Загрузите CSV или сначала сохраните запись телеметрии в разделе мониторинга.")
-            vehicle = latest[0]["vehicle"]
-            telemetry_result = latest[0]["result"]
-            source = {"telemetry_id": latest[0]["id"], **latest[0]["input"]}
+            record = latest[0]
+            vehicle = record["vehicle"]
+            garage_id = garage_id if garage_id is not None else record.get("garage_id")
+            telemetry_result = record["result"]
+            source = {"telemetry_id": record["id"], **record["input"]}
         result = vehicle_modules.predict_telemetry(telemetry_result["samples"])
-        return save_result("prediction", vehicle, source, result)
+        return save_result("prediction", vehicle, source, result, garage_id=garage_id)
 
     @app.post("/api/assistant")
     def assistant():
@@ -149,10 +216,81 @@ def create_app(config: dict | None = None) -> Flask:
         context = read_text(data, "context", 2000, "Контекст")
         if not issue:
             raise ValueError("Введите код OBD-II или вопрос об автомобиле.")
-        result = vehicle_modules.explain(issue, context=context)
-        return save_result("assistant", read_vehicle(data), {"issue": issue, "context": context}, result)
+        inputs = {"issue": issue, "context": context}
+        record_id = data.get("diagnosis_id")
+        if record_id is None:
+            vehicle, garage_id = check_vehicle(data)
+            result = explain_question(issue, context, vehicle)
+        else:
+            if type(record_id) is not int or not 0 < record_id < 2**63:
+                raise ValueError("Выберите сохранённый результат диагностики.")
+            records = read_history(kind="diagnosis", record_id=record_id, limit=1)
+            if not records:
+                raise ValueError("Эта диагностика отсутствует в истории.")
+            source = records[0]
+            vehicle = source["vehicle"]
+            garage_id = source.get("garage_id")
+            inputs["diagnosis_id"] = record_id
+            result = explain_attached_diagnosis(issue, context, source)
+        return save_result("assistant", vehicle, inputs, result, garage_id=garage_id)
 
     return app
+
+
+def add_knowledge(result: dict, text: str, vehicle: dict) -> None:
+    result["knowledge"] = car_knowledge.diagnose_symptoms(text, vehicle, language="ru")
+    if result["knowledge"]:
+        result["_knowledge_kk"] = car_knowledge.diagnose_symptoms(text, vehicle, language="kk")
+
+
+def add_clarifications(result: dict, text: str, knowledge_ids: set[str], answers: dict[str, str]) -> None:
+    result["clarifications"] = clarifications.clarify(text, knowledge_ids, answers, "ru")
+    if result["clarifications"]:
+        result["_clarifications_kk"] = clarifications.clarify(text, knowledge_ids, answers, "kk")
+    if answers:
+        result["clarification_answers"] = clarifications.answer_summary(answers, "ru")
+        result["_clarification_answers_kk"] = clarifications.answer_summary(answers, "kk")
+
+
+def explain_question(issue: str, context: str, vehicle: dict) -> dict:
+    result = vehicle_modules.explain(issue, context=context)
+    add_knowledge(result, "\n".join(filter(None, (issue, context))), vehicle)
+    if result["knowledge"] and not result["sources"] and "code" not in result:
+        result.update(
+            title="Совпадения по описанию симптомов",
+            summary="В справочнике нашлись симптомы, похожие на ваше описание.",
+            recommendation="Запишите условия появления симптома и сверьте указанные признаки при проверке автомобиля.",
+        )
+    return result
+
+
+def diagnosis_attachment(source: dict, localized: dict) -> dict:
+    inputs = source["input"]
+    findings = (localized.get("knowledge") or localized.get("candidates") or [])[:5]
+    dtc = localized.get("dtc") or {}
+    return {
+        "id": source["id"],
+        "vehicle": source["vehicle"],
+        "symptoms": inputs.get("symptoms", ""),
+        "additional": inputs.get("additional", ""),
+        "dtc": dtc.get("code") or inputs.get("dtc", ""),
+        "finding_titles": [item.get("title") or item["label"] for item in findings],
+        "clarification_answers": localized.get("clarification_answers", []),
+    }
+
+
+def explain_attached_diagnosis(issue: str, context: str, source: dict) -> dict:
+    outcomes = {}
+    fallback = None
+    for language in ("ru", "kk"):
+        localized = localize_result(source["result"], language)
+        answer = assistant_context.explain_diagnosis(issue, {**source, "result": localized}, language)
+        if answer is None:
+            if fallback is None:
+                fallback = explain_question(issue, context, source["vehicle"])
+            answer = localize_result(fallback, language)
+        outcomes[language] = {**answer, "diagnosis_context": diagnosis_attachment(source, localized)}
+    return {**outcomes["ru"], "_result_kk": outcomes["kk"]}
 
 
 def json_object() -> dict:
@@ -209,6 +347,31 @@ def read_vehicle(data) -> dict:
     return vehicle
 
 
+def read_garage_id(value) -> int | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, str) and len(value) <= 19 and value.isascii() and value.isdecimal():
+        value = int(value)
+    if type(value) is not int or not 0 < value < 2**63:
+        raise ValueError("Выберите автомобиль из гаража.")
+    return value
+
+
+def require_garage_vehicle(garage_id: int) -> dict:
+    with closing(connect_history()) as connection:
+        saved = garage_store.get_vehicle(connection, garage_id)
+    if saved is None:
+        raise ValueError("Автомобиль не найден в гараже.")
+    return saved
+
+
+def check_vehicle(data) -> tuple[dict, int | None]:
+    garage_id = read_garage_id(data.get("garage_id"))
+    if garage_id is None:
+        return read_vehicle(data), None
+    return require_garage_vehicle(garage_id)["vehicle"], garage_id
+
+
 def read_upload(file_type: str, max_bytes: int) -> tuple[str, bytes]:
     upload = request.files.get("file")
     if not upload or not upload.filename:
@@ -241,41 +404,50 @@ def history_view(kind: str, payload: dict) -> dict:
     return payload
 
 
-def save_result(kind: str, vehicle: dict, inputs: dict, result: dict):
+def save_result(kind: str, vehicle: dict, inputs: dict, result: dict, *, garage_id: int | None = None):
     timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
     records = [json.dumps(value, ensure_ascii=False, allow_nan=False) for value in (vehicle, inputs, result)]
     with closing(connect_history()) as connection, connection:
         cursor = connection.execute(
-            "INSERT INTO history (kind, created_at, vehicle_key, vehicle_json, input_json, result_json) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (kind, timestamp, vehicle_key(vehicle), *records),
+            "INSERT INTO history (kind, created_at, vehicle_key, vehicle_json, input_json, result_json, garage_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (kind, timestamp, vehicle_key(vehicle), *records, garage_id),
         )
         record_id = cursor.lastrowid
-    return jsonify(
-        result=result,
-        record={
-            "id": record_id,
-            "kind": kind,
-            "created_at": timestamp,
-            "vehicle": vehicle,
-            "input": inputs,
-            "result": history_view(kind, result),
-        },
-    )
+    result = localize_result(result, request_language())
+    record = {
+        "id": record_id,
+        "kind": kind,
+        "created_at": timestamp,
+        "vehicle": vehicle,
+        "input": inputs,
+        "result": history_view(kind, result),
+    }
+    if garage_id is not None:
+        record["garage_id"] = garage_id
+    return jsonify(result=result, record=record)
 
 
 def read_history(
-    *, kind: str | None = None, vehicle: dict | None = None, limit: int, include_samples: bool = False
+    *, kind: str | None = None, vehicle: dict | None = None, record_id: int | None = None,
+    garage_id: int | None = None, limit: int, include_samples: bool = False,
 ) -> list[dict]:
     conditions = []
     values = []
     if kind is not None:
         conditions.append("kind = ?")
         values.append(kind)
-    if vehicle is not None:
-        conditions.append("vehicle_key = ?")
+    if garage_id is not None:
+        condition, parameters = garage_store.history_filter(garage_id, vehicle_key(vehicle or {}))
+        conditions.append(condition)
+        values.extend(parameters)
+    elif vehicle is not None:
+        conditions.extend(("vehicle_key = ?", "garage_id IS NULL"))
         values.append(vehicle_key(vehicle))
-    query = "SELECT id, kind, created_at, vehicle_json, input_json, result_json FROM history"
+    if record_id is not None:
+        conditions.append("id = ?")
+        values.append(record_id)
+    query = "SELECT id, kind, created_at, vehicle_json, input_json, result_json, garage_id FROM history"
     if conditions:
         query += " WHERE " + " AND ".join(conditions)
     query += " ORDER BY id DESC LIMIT ?"
@@ -284,14 +456,17 @@ def read_history(
     with closing(connect_history()) as connection:
         for row in connection.execute(query, values):
             result = json.loads(row["result_json"])
-            history.append({
+            record = {
                 "id": row["id"],
                 "kind": row["kind"],
                 "created_at": row["created_at"],
                 "vehicle": json.loads(row["vehicle_json"]),
                 "input": json.loads(row["input_json"]),
                 "result": result if include_samples else history_view(row["kind"], result),
-            })
+            }
+            if row["garage_id"] is not None:
+                record["garage_id"] = row["garage_id"]
+            history.append(record)
     return history
 
 
