@@ -7,17 +7,22 @@ import math
 from pathlib import Path
 import sqlite3
 
-from flask import Flask, current_app, jsonify, render_template, request
+from flask import Flask, current_app, jsonify, render_template, request, send_from_directory
 from werkzeug.exceptions import BadRequest, RequestEntityTooLarge
 
 import assistant_context
+import car3d
 import car_knowledge
 import clarifications
 import diagnosis
 import garage_store
+import maintenance
+import model_library
+import repair
 from result_locale import localize_result, translate_message
 from ui_text import TRANSLATIONS, translate
 import vehicle_modules
+import vin as vin_decoder
 
 
 HISTORY_LIMIT = 50
@@ -65,6 +70,7 @@ def create_app(config: dict | None = None) -> Flask:
             CREATE INDEX IF NOT EXISTS history_lookup ON history (kind, vehicle_key, id)
         """)
         garage_store.initialize(connection)
+        maintenance.initialize(connection)
 
     @app.errorhandler(ValueError)
     def invalid_input(error: ValueError):
@@ -83,7 +89,7 @@ def create_app(config: dict | None = None) -> Flask:
     @app.get("/")
     def index():
         language = request_language(page=True)
-        theme = "light" if request.cookies.get("ai-car-doctor.theme") == "light" else "dark"
+        theme = "dark" if request.cookies.get("ai-car-doctor.theme") == "dark" else "light"
         return render_template(
             "index.html", lang=language, theme=theme, t=lambda key: translate(key, language),
             ui_translations=TRANSLATIONS, catalog_stats=car_knowledge.stats(),
@@ -148,6 +154,7 @@ def create_app(config: dict | None = None) -> Flask:
         add_clarifications(result, description, knowledge_ids, answers)
         if vehicle.get("make", "").casefold() in {"haval", "хавал"}:
             result["vehicle_note"] = "Отдельная оценка модели для автомобилей Haval не проводилась."
+        add_insights(result, vehicle)
         inputs = {"symptoms": symptoms, "additional": additional, "dtc": code}
         if answers:
             inputs["clarification_answers"] = answers
@@ -160,7 +167,10 @@ def create_app(config: dict | None = None) -> Flask:
         if not code:
             raise ValueError("Введите код OBD-II, например P0301.")
         vehicle, garage_id = check_vehicle(data)
-        return save_result("dtc", vehicle, {"code": code}, vehicle_modules.lookup_dtc(code), garage_id=garage_id)
+        result = vehicle_modules.lookup_dtc(code)
+        zone = car3d.dtc_zone(result.get("code"))
+        result["zones"] = [{"id": zone, "level": "medium", "source": result.get("code")}] if zone else []
+        return save_result("dtc", vehicle, {"code": code}, result, garage_id=garage_id)
 
     @app.post("/api/audio")
     def audio():
@@ -234,7 +244,148 @@ def create_app(config: dict | None = None) -> Flask:
             result = explain_attached_diagnosis(issue, context, source)
         return save_result("assistant", vehicle, inputs, result, garage_id=garage_id)
 
+    @app.get("/api/model3d")
+    def model3d():
+        args = request.args
+        query = read_text(args, "q", 120, "Автомобиль")
+        return jsonify(model=car3d.resolve(
+            query, make=read_text(args, "make", 64, "Марка"), model=read_text(args, "model", 64, "Модель"),
+            year=read_text(args, "year", 4, "Год") or None,
+        ))
+
+    def library_args(data) -> dict:
+        return {
+            "text": read_text(data, "q", 120, "Автомобиль"), "make": read_text(data, "make", 64, "Марка"),
+            "model": read_text(data, "model", 64, "Модель"), "year": read_text(data, "year", 4, "Год") or None,
+        }
+
+    @app.post("/api/model3d/fetch")
+    def model3d_fetch():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            raise BadRequest("Нужен JSON.")
+        args = library_args(data)
+        want = car3d.library_request(args.pop("text"), **args)
+        if not want:
+            return jsonify(error="Для этой машины нельзя подобрать модель: уточните марку и модель."), 400
+        choice = data.get("choice")
+        choice = int(choice) if isinstance(choice, int) and not isinstance(choice, bool) and 0 <= choice < 50 else None
+        job = model_library.start(want, Path(app.instance_path), choice=choice)
+        return jsonify(job=job), 202
+
+    @app.get("/api/model3d/fetch/<key>")
+    def model3d_fetch_status(key: str):
+        if not model_library.KEY.fullmatch(key):
+            return jsonify(error="Неверный ключ."), 400
+        return jsonify(job=model_library.job_status(key) or {"key": key, "state": "idle"})
+
+    @app.post("/api/model3d/flip")
+    def model3d_flip():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or not model_library.KEY.fullmatch(str(data.get("key", ""))):
+            raise BadRequest("Нужен ключ модели.")
+        saved = model_library.set_flip(data["key"], bool(data.get("flip")))
+        if not saved:
+            return jsonify(error="Модель не найдена."), 404
+        return jsonify(model=saved)
+
+    @app.get("/api/settings/sketchfab")
+    def sketchfab_settings():
+        return jsonify(configured=bool(model_library.get_token(Path(app.instance_path))))
+
+    @app.post("/api/settings/sketchfab")
+    def save_sketchfab_settings():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            raise BadRequest("Нужен JSON.")
+        token = read_text(data, "token", 80, "Ключ Sketchfab")
+        try:
+            name = model_library.set_token(token, Path(app.instance_path))
+        except model_library.LibraryError as error:
+            messages = {
+                "bad_token": "Ключ не подошёл. Скопируйте API token целиком (32 символа) на странице Sketchfab.",
+                "offline": "Нет интернета: ключ нельзя проверить.",
+            }
+            return jsonify(error=messages.get(error.code, "Sketchfab не ответил, попробуйте ещё раз.")), 400
+        return jsonify(configured=bool(token), account=name)
+
+    @app.get("/api/models3d")
+    def models3d():
+        entries = [car3d.resolve(make=entry["make"], model=entry["generation"], year=entry["years"][0])
+                   for entry in car3d.catalog()["models"]]
+        return jsonify(models=entries)
+
+    @app.get("/api/vin/<value>")
+    def decode_vin(value: str):
+        if len(value) > 40:
+            raise ValueError("VIN должен состоять из 17 символов.")
+        language = request_language()
+        decoded = vin_decoder.localize(vin_decoder.decode(value), language)
+        for key in ("warning", "warning_make"):
+            if key in decoded:
+                decoded[key] = translate_message(decoded[key], language)
+        if decoded["make"]:
+            decoded["model3d"] = car3d.resolve(make=decoded["make"], year=decoded["year"])
+        return jsonify(result=decoded)
+
+    @app.get("/api/lights")
+    def lights():
+        with (Path(app.root_path) / "data" / "warning_lights.json").open(encoding="utf-8") as source:
+            return jsonify(json.load(source))
+
+    @app.get("/api/garage/<int:garage_id>/service")
+    def service_status(garage_id: int):
+        require_garage_vehicle(garage_id)
+        with closing(connect_history()) as connection:
+            return jsonify(result=maintenance.status(connection, garage_id))
+
+    @app.post("/api/garage/<int:garage_id>/service")
+    def update_service(garage_id: int):
+        require_garage_vehicle(garage_id)
+        data = json_object()
+        mileage = read_integer(data, "mileage", "Пробег", 0, 2_000_000)
+        item = read_text(data, "item", 32, "Работа")
+        if item and item not in maintenance.item_ids():
+            raise ValueError("Выберите работу из списка обслуживания.")
+        km = read_integer(data, "km", "Пробег при обслуживании", 0, 2_000_000)
+        done_on = read_text(data, "done_on", 10, "Дата обслуживания")
+        if done_on:
+            try:
+                parsed = datetime.strptime(done_on, "%Y-%m-%d")
+            except ValueError:
+                raise ValueError("Укажите дату обслуживания в формате ГГГГ-ММ-ДД.") from None
+            if parsed.date() > datetime.now().date():
+                raise ValueError("Дата обслуживания не может быть в будущем.")
+        if mileage is None and not item:
+            raise ValueError("Укажите пробег или выполненную работу.")
+        if item and km is None and not done_on:
+            raise ValueError("Укажите пробег или дату выполненной работы.")
+        with closing(connect_history()) as connection, connection:
+            maintenance.update(connection, garage_id, mileage=mileage, item=item or None,
+                               km=km, done_on=done_on or None)
+        with closing(connect_history()) as connection:
+            return jsonify(result=maintenance.status(connection, garage_id))
+
+    @app.get("/sw.js")
+    def service_worker():
+        response = send_from_directory(app.static_folder, "sw.js", mimetype="text/javascript")
+        response.headers["Service-Worker-Allowed"] = "/"
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+    @app.get("/manifest.webmanifest")
+    def manifest():
+        return send_from_directory(app.static_folder, "manifest.webmanifest", mimetype="application/manifest+json")
+
     return app
+
+
+def add_insights(result: dict, vehicle: dict) -> None:
+    result["zones"] = car3d.zones_for_result(result)
+    result["health"] = repair.health(result)
+    estimate = repair.estimate(result, vehicle)
+    if estimate:
+        result["repair"] = estimate
 
 
 def add_knowledge(result: dict, text: str, vehicle: dict) -> None:
@@ -326,6 +477,15 @@ def read_number(data: dict, key: str, label: str, *, required: bool = False) -> 
     if not math.isfinite(number):
         raise ValueError(f"Введите конечное число в поле «{label}».")
     return number
+
+
+def read_integer(data: dict, key: str, label: str, minimum: int, maximum: int) -> int | None:
+    number = read_number(data, key, label)
+    if number is None:
+        return None
+    if not number.is_integer() or not minimum <= number <= maximum:
+        raise ValueError(f"{label} — введите число от {minimum} до {maximum}.")
+    return int(number)
 
 
 def read_vehicle(data) -> dict:

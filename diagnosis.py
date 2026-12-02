@@ -163,21 +163,26 @@ def clean_english(text):
     return CONTACT_TEMPLATE.sub(" ", text)
 
 
-def translate_features(text):
+def translate_pairs(text):
+    """Return (english feature text, [(original fragment, english translation), ...])."""
     original = text.lower()
     text = original.replace("ё", "е")
-    english = []
-    matches = []
+    pairs = []
     for pattern, translation in (*KAZAKH_PHRASES, *RUSSIAN_PHRASES):
         while (match := pattern.search(text)) is not None:
-            matches.append((match.start(), original[match.start():match.end()]))
-            english.append((match.start(), translation))
+            pairs.append((match.start(), original[match.start():match.end()], translation))
             text = text[:match.start()] + " " * (match.end() - match.start()) + text[match.end():]
-    if not matches:
+    if not pairs:
         return "", []
-    translated = " ".join(fragment for _, fragment in sorted(english))
+    pairs.sort()
+    translated = " ".join(translation for _, _, translation in pairs)
     english_words = " ".join(WORDS.findall(text))
-    return f"{translated} {english_words}", list(dict.fromkeys(fragment for _, fragment in sorted(matches)))
+    return f"{translated} {english_words}", [(fragment, translation) for _, fragment, translation in pairs]
+
+
+def translate_features(text):
+    features, pairs = translate_pairs(text)
+    return features, list(dict.fromkeys(fragment for fragment, _ in pairs))
 
 
 @lru_cache(maxsize=1)
@@ -192,7 +197,13 @@ def load_model():
 def model_info():
     try:
         with (DATA_DIRECTORY / "model_metrics.json").open(encoding="utf-8") as handle:
-            return json.load(handle)
+            info = json.load(handle)
+        try:
+            with (DATA_DIRECTORY / "ru_kk_eval.json").open(encoding="utf-8") as handle:
+                info["ru_kk_eval"] = json.load(handle)["by_language"]
+        except FileNotFoundError:
+            pass
+        return info
     except FileNotFoundError:
         return {
             "status": "unavailable",
@@ -207,7 +218,7 @@ def model_info():
         }
 
 
-def _scores(model, words):
+def _features(model, words):
     vocabulary = model["vocabulary"]
     both_orders = [*words, *(f"{a} {b}" for a, b in zip(words, words[1:]))]
     counts = Counter(vocabulary[term] for term in both_orders if term in vocabulary)
@@ -216,6 +227,11 @@ def _scores(model, words):
         for index, count in counts.items()
     }
     length = math.sqrt(sum(value ** 2 for value in weighted.values())) or 1.0
+    return weighted, length
+
+
+def _scores(model, words):
+    weighted, length = _features(model, words)
     raw = [
         bias + sum(weights[index] * value / length for index, value in weighted.items())
         for bias, weights in zip(model["intercepts"], model["coefficients"])
@@ -226,11 +242,63 @@ def _scores(model, words):
     return [score / denominator for score in exp_values]
 
 
+@lru_cache(maxsize=1)
+def _terms(model_id):
+    model = load_model()
+    return {index: term for term, index in model["vocabulary"].items()}
+
+
+def explain_terms(model, words, class_index, pairs=(), limit=5):
+    """Words that pushed the score of a class up the most (logistic regression weights)."""
+    weighted, length = _features(model, words)
+    weights = model["coefficients"][class_index]
+    names = _terms(id(model))
+    contributions = sorted(
+        ((weights[index] * value / length, names[index]) for index, value in weighted.items()),
+        reverse=True,
+    )
+    explanation = []
+    shown_words = set()
+    seen = set()
+    for contribution, term in contributions:
+        if contribution <= 0 or len(explanation) >= limit:
+            break
+        parts = term.split()
+        if len(parts) > 1 and set(parts) <= shown_words:
+            continue
+        sources = []
+        for part in parts:
+            fragment = next((original for original, translation in pairs if part in translation.split()), None)
+            if fragment is None and pairs:
+                fragment = part
+            if fragment and fragment not in sources:
+                sources.append(fragment)
+        shown = " ".join(sources) if sources else term
+        shown_words.update(parts)
+        if shown in seen:
+            continue
+        seen.add(shown)
+        explanation.append({"term": shown, "feature": term, "weight": round(contribution, 3)})
+    return explanation
+
+
+def confidence(ranking):
+    top = ranking[0][1] if ranking else 0.0
+    margin = top - (ranking[1][1] if len(ranking) > 1 else 0.0)
+    if top >= 0.65 and margin >= 0.3:
+        return "high"
+    if top >= 0.45:
+        return "medium"
+    return "low"
+
+
 def diagnose(text):
     language = "kk" if KAZAKH_LETTERS.search(text) else "ru" if CYRILLIC.search(text) else "en"
     matched = []
+    pairs = []
     if language in {"ru", "kk"}:
-        text, matched = translate_features(text)
+        text, pairs = translate_pairs(text)
+        matched = list(dict.fromkeys(fragment for fragment, _ in pairs))
 
     result = {"status": "insufficient", "candidates": [], "input_language": language,
               "matched_terms": matched,
@@ -253,9 +321,12 @@ def diagnose(text):
         {"id": category, "score": round(score, 4), **CLASSES[category]}
         for category, score in ranking[:3]
     ]
+    top_index = model["classes"].index(ranking[0][0])
+    explanation = explain_terms(model, words, top_index, pairs)
     note = "Баллы отражают близость к категориям жалоб NHTSA. Фактическую причину подтверждает диагностика автомобиля."
     if language == "ru":
         note += " Русские фразы обработаны ограниченным словарём. Качество измерено на английских жалобах."
     elif language == "kk":
         note += " Казахские фразы обработаны ограниченным словарём. Качество измерено на английских жалобах."
-    return {**result, "status": "ok", "candidates": candidates, "note": note}
+    return {**result, "status": "ok", "candidates": candidates, "note": note,
+            "explanation": explanation, "confidence": confidence(ranking)}

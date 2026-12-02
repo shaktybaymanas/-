@@ -1,0 +1,2831 @@
+{
+  "note": "Каталог 3D-моделей. Размеры в миллиметрах: длина, ширина, высота, колёсная база. Поле glb: свой файл в static/models/ (необязательно). Если его нет, сайт сам скачивает бесплатную точную модель (search: запросы для поиска, match: слова, которые должны быть в названии модели, avoid: слова, которых быть не должно, codes: коды кузова) в static/models/auto/. Пока модель не скачана, показывается кузов по размерам.",
+  "body_types": [
+    "sedan",
+    "suv",
+    "hatchback",
+    "wagon"
+  ],
+  "models": [
+    {
+      "id": "bmw_f10",
+      "make": "BMW",
+      "model": "5 Series",
+      "generation": "F10",
+      "years": [
+        2010,
+        2017
+      ],
+      "body": "sedan",
+      "dims": [
+        4899,
+        1860,
+        1464,
+        2968
+      ],
+      "grille": "kidney",
+      "color": "#1d2c4c",
+      "glb": "bmw_f10.glb",
+      "aliases": [
+        "f10",
+        "ф10",
+        "5 series",
+        "5-series",
+        "5er",
+        "520i",
+        "520d",
+        "523i",
+        "525d",
+        "528i",
+        "530d",
+        "535i",
+        "550i",
+        "m5",
+        "пятерка",
+        "пятёрка"
+      ],
+      "search": [
+        "bmw m5 f10",
+        "bmw 5 series f10",
+        "bmw f10"
+      ],
+      "match": [
+        "f10",
+        "f11",
+        "f18",
+        "550i",
+        "535i",
+        "528i",
+        "530d",
+        "520d",
+        "5 series"
+      ],
+      "codes": [
+        "f10",
+        "f11",
+        "f18"
+      ]
+    },
+    {
+      "id": "bmw_e60",
+      "make": "BMW",
+      "model": "5 Series",
+      "generation": "E60",
+      "years": [
+        2003,
+        2010
+      ],
+      "body": "sedan",
+      "dims": [
+        4841,
+        1846,
+        1468,
+        2888
+      ],
+      "grille": "kidney",
+      "color": "#2b2e33",
+      "glb": "bmw_e60.glb",
+      "aliases": [
+        "e60",
+        "е60",
+        "5 series",
+        "5-series",
+        "520i",
+        "523i",
+        "525i",
+        "530i",
+        "545i",
+        "m5",
+        "пятерка",
+        "пятёрка"
+      ],
+      "search": [
+        "bmw e60",
+        "bmw m5 e60"
+      ],
+      "match": [
+        "e60",
+        "e61"
+      ],
+      "codes": [
+        "e60",
+        "e61"
+      ]
+    },
+    {
+      "id": "bmw_f30",
+      "make": "BMW",
+      "model": "3 Series",
+      "generation": "F30",
+      "years": [
+        2012,
+        2019
+      ],
+      "body": "sedan",
+      "dims": [
+        4624,
+        1811,
+        1429,
+        2810
+      ],
+      "grille": "kidney",
+      "color": "#e9eaec",
+      "glb": "bmw_f30.glb",
+      "aliases": [
+        "f30",
+        "ф30",
+        "3 series",
+        "3-series",
+        "3er",
+        "316i",
+        "318i",
+        "320i",
+        "320d",
+        "328i",
+        "330i",
+        "335i",
+        "340i",
+        "тройка"
+      ],
+      "search": [
+        "bmw f30",
+        "bmw 3 series f30",
+        "bmw m3 f80"
+      ],
+      "match": [
+        "f30",
+        "f31",
+        "f80",
+        "328i",
+        "335i",
+        "320i",
+        "320d",
+        "3 series"
+      ],
+      "codes": [
+        "f30",
+        "f80"
+      ]
+    },
+    {
+      "id": "toyota_camry_xv70",
+      "make": "Toyota",
+      "model": "Camry",
+      "generation": "XV70",
+      "years": [
+        2017,
+        2024
+      ],
+      "body": "sedan",
+      "dims": [
+        4885,
+        1840,
+        1445,
+        2825
+      ],
+      "grille": "wide",
+      "color": "#f2f2f0",
+      "glb": "toyota_camry_xv70.glb",
+      "aliases": [
+        "camry",
+        "камри",
+        "xv70",
+        "v70",
+        "70",
+        "камри 70"
+      ],
+      "search": [
+        "toyota camry 2018",
+        "toyota camry xv70",
+        "toyota camry 2020"
+      ],
+      "match": [
+        "camry"
+      ],
+      "codes": [
+        "xv70",
+        "v70",
+        "70"
+      ]
+    },
+    {
+      "id": "toyota_camry_xv50",
+      "make": "Toyota",
+      "model": "Camry",
+      "generation": "XV50",
+      "years": [
+        2011,
+        2017
+      ],
+      "body": "sedan",
+      "dims": [
+        4850,
+        1825,
+        1480,
+        2775
+      ],
+      "grille": "wide",
+      "color": "#1a1b1e",
+      "glb": "toyota_camry_xv50.glb",
+      "aliases": [
+        "camry",
+        "камри",
+        "xv50",
+        "xv55",
+        "v50",
+        "v55",
+        "50",
+        "55",
+        "камри 50",
+        "камри 55"
+      ],
+      "search": [
+        "toyota camry 2014",
+        "toyota camry xv50",
+        "toyota camry 2012"
+      ],
+      "match": [
+        "camry"
+      ],
+      "codes": [
+        "xv50",
+        "xv55",
+        "v50",
+        "v55",
+        "50",
+        "55"
+      ]
+    },
+    {
+      "id": "toyota_lc200",
+      "make": "Toyota",
+      "model": "Land Cruiser",
+      "generation": "200",
+      "years": [
+        2007,
+        2021
+      ],
+      "body": "suv",
+      "dims": [
+        4950,
+        1980,
+        1955,
+        2850
+      ],
+      "grille": "wide",
+      "color": "#f2f2f0",
+      "glb": "toyota_lc200.glb",
+      "aliases": [
+        "land cruiser",
+        "landcruiser",
+        "lc200",
+        "lc 200",
+        "200",
+        "ленд крузер",
+        "лэнд крузер",
+        "крузак",
+        "двухсотка"
+      ],
+      "search": [
+        "toyota land cruiser 200",
+        "land cruiser 200",
+        "toyota land cruiser 2016"
+      ],
+      "match": [
+        "land cruiser",
+        "landcruiser",
+        "lc200",
+        "lc 200"
+      ],
+      "avoid": [
+        "prado",
+        "300",
+        "70",
+        "76",
+        "79",
+        "80",
+        "100",
+        "105",
+        "fj",
+        "fj40",
+        "bj40",
+        "j40",
+        "40",
+        "60",
+        "250"
+      ],
+      "codes": [
+        "200",
+        "lc200",
+        "j200"
+      ]
+    },
+    {
+      "id": "lexus_rx_al20",
+      "make": "Lexus",
+      "model": "RX",
+      "generation": "AL20",
+      "years": [
+        2015,
+        2022
+      ],
+      "body": "suv",
+      "dims": [
+        4890,
+        1895,
+        1690,
+        2790
+      ],
+      "grille": "wide",
+      "color": "#3a3d44",
+      "glb": "lexus_rx_al20.glb",
+      "aliases": [
+        "rx",
+        "рх",
+        "rx300",
+        "rx350",
+        "rx450h",
+        "rx200t",
+        "al20"
+      ],
+      "search": [
+        "lexus rx 350",
+        "lexus rx 2016",
+        "lexus rx"
+      ],
+      "match": [
+        "rx",
+        "rx350",
+        "rx 350",
+        "rx450h",
+        "rx 450h",
+        "rx300",
+        "rx 300",
+        "rx200t"
+      ]
+    },
+    {
+      "id": "hyundai_accent",
+      "make": "Hyundai",
+      "model": "Accent",
+      "generation": "HC / Solaris II",
+      "years": [
+        2017,
+        2023
+      ],
+      "body": "sedan",
+      "dims": [
+        4385,
+        1729,
+        1470,
+        2600
+      ],
+      "grille": "wide",
+      "color": "#c7c9cc",
+      "glb": "hyundai_accent.glb",
+      "aliases": [
+        "accent",
+        "акцент",
+        "solaris",
+        "солярис"
+      ],
+      "search": [
+        "hyundai accent",
+        "hyundai solaris"
+      ],
+      "match": [
+        "accent",
+        "solaris"
+      ]
+    },
+    {
+      "id": "hyundai_tucson_nx4",
+      "make": "Hyundai",
+      "model": "Tucson",
+      "generation": "NX4",
+      "years": [
+        2021,
+        2026
+      ],
+      "body": "suv",
+      "dims": [
+        4500,
+        1865,
+        1650,
+        2680
+      ],
+      "grille": "wide",
+      "color": "#4a5560",
+      "glb": "hyundai_tucson_nx4.glb",
+      "aliases": [
+        "tucson",
+        "туксон",
+        "тусан",
+        "nx4"
+      ],
+      "search": [
+        "hyundai tucson 2021",
+        "hyundai tucson"
+      ],
+      "match": [
+        "tucson"
+      ],
+      "codes": [
+        "nx4"
+      ],
+      "avoid": [
+        "ix35",
+        "tl",
+        "jm"
+      ]
+    },
+    {
+      "id": "kia_rio",
+      "make": "Kia",
+      "model": "Rio",
+      "generation": "FB",
+      "years": [
+        2017,
+        2023
+      ],
+      "body": "sedan",
+      "dims": [
+        4400,
+        1740,
+        1470,
+        2600
+      ],
+      "grille": "wide",
+      "color": "#8c1d24",
+      "glb": "kia_rio.glb",
+      "aliases": [
+        "rio",
+        "рио"
+      ],
+      "search": [
+        "kia rio 2018",
+        "kia rio sedan",
+        "kia rio"
+      ],
+      "match": [
+        "rio"
+      ]
+    },
+    {
+      "id": "kia_sportage",
+      "make": "Kia",
+      "model": "Sportage",
+      "generation": "NQ5",
+      "years": [
+        2021,
+        2026
+      ],
+      "body": "suv",
+      "dims": [
+        4515,
+        1865,
+        1645,
+        2680
+      ],
+      "grille": "wide",
+      "color": "#2f3a35",
+      "glb": "kia_sportage.glb",
+      "aliases": [
+        "sportage",
+        "спортейдж",
+        "спортаж",
+        "nq5"
+      ],
+      "search": [
+        "kia sportage 2022",
+        "kia sportage"
+      ],
+      "match": [
+        "sportage"
+      ],
+      "codes": [
+        "nq5"
+      ],
+      "avoid": [
+        "sl",
+        "ql"
+      ]
+    },
+    {
+      "id": "chevrolet_cobalt",
+      "make": "Chevrolet",
+      "model": "Cobalt",
+      "generation": "T250",
+      "years": [
+        2011,
+        2026
+      ],
+      "body": "sedan",
+      "dims": [
+        4479,
+        1735,
+        1514,
+        2620
+      ],
+      "grille": "wide",
+      "color": "#d9dadc",
+      "glb": "chevrolet_cobalt.glb",
+      "aliases": [
+        "cobalt",
+        "кобальт",
+        "ravon r4",
+        "равон"
+      ],
+      "search": [
+        "chevrolet cobalt 2013",
+        "chevrolet cobalt",
+        "ravon r4"
+      ],
+      "match": [
+        "cobalt",
+        "r4"
+      ]
+    },
+    {
+      "id": "lada_granta",
+      "make": "Lada",
+      "model": "Granta",
+      "generation": "2190",
+      "years": [
+        2011,
+        2026
+      ],
+      "body": "sedan",
+      "dims": [
+        4260,
+        1700,
+        1500,
+        2476
+      ],
+      "grille": "wide",
+      "color": "#f2f2f0",
+      "glb": "lada_granta.glb",
+      "aliases": [
+        "granta",
+        "гранта",
+        "ваз 2190",
+        "2190"
+      ],
+      "search": [
+        "lada granta",
+        "vaz 2190"
+      ],
+      "match": [
+        "granta",
+        "2190",
+        "2191"
+      ]
+    },
+    {
+      "id": "vw_polo_sedan",
+      "make": "Volkswagen",
+      "model": "Polo",
+      "generation": "Sedan (6R)",
+      "years": [
+        2010,
+        2020
+      ],
+      "body": "sedan",
+      "dims": [
+        4390,
+        1699,
+        1467,
+        2552
+      ],
+      "grille": "wide",
+      "color": "#a9adb3",
+      "glb": "vw_polo_sedan.glb",
+      "aliases": [
+        "polo",
+        "поло",
+        "polo sedan",
+        "поло седан"
+      ],
+      "search": [
+        "volkswagen polo sedan",
+        "vw polo sedan",
+        "volkswagen vento"
+      ],
+      "match": [
+        "polo sedan",
+        "polo",
+        "vento"
+      ],
+      "avoid": [
+        "gti",
+        "wrc",
+        "r wrc"
+      ]
+    },
+    {
+      "id": "mercedes_w212",
+      "make": "Mercedes-Benz",
+      "model": "E-Class",
+      "generation": "W212",
+      "years": [
+        2009,
+        2016
+      ],
+      "body": "sedan",
+      "dims": [
+        4868,
+        1854,
+        1470,
+        2874
+      ],
+      "grille": "wide",
+      "color": "#15171b",
+      "glb": "mercedes_w212.glb",
+      "aliases": [
+        "w212",
+        "в212",
+        "e-class",
+        "e class",
+        "e200",
+        "e250",
+        "e300",
+        "e350",
+        "e400",
+        "e63",
+        "ешка",
+        "е класс"
+      ],
+      "search": [
+        "mercedes e class w212",
+        "mercedes benz w212",
+        "mercedes e63 amg w212"
+      ],
+      "match": [
+        "w212",
+        "e class",
+        "e-class",
+        "e63",
+        "e350",
+        "e250",
+        "e200",
+        "e300",
+        "e500"
+      ],
+      "codes": [
+        "w212"
+      ]
+    },
+    {
+      "id": "audi_a6_c7",
+      "make": "Audi",
+      "model": "A6",
+      "generation": "C7",
+      "years": [
+        2011,
+        2018
+      ],
+      "body": "sedan",
+      "dims": [
+        4915,
+        1874,
+        1455,
+        2912
+      ],
+      "grille": "wide",
+      "color": "#5a5f66",
+      "glb": "audi_a6_c7.glb",
+      "aliases": [
+        "a6",
+        "а6",
+        "c7",
+        "с7"
+      ],
+      "search": [
+        "audi a6 c7",
+        "audi a6 2015",
+        "audi rs6 c7"
+      ],
+      "match": [
+        "a6",
+        "rs6",
+        "s6"
+      ],
+      "codes": [
+        "c7"
+      ],
+      "avoid": [
+        "avant"
+      ]
+    },
+    {
+      "id": "toyota_corolla_e210",
+      "make": "Toyota",
+      "model": "Corolla",
+      "generation": "E210",
+      "years": [
+        2019,
+        2026
+      ],
+      "body": "sedan",
+      "dims": [
+        4630,
+        1780,
+        1435,
+        2700
+      ],
+      "grille": "wide",
+      "color": "#e8e8e8",
+      "aliases": [
+        "corolla",
+        "королла",
+        "карола",
+        "e210"
+      ],
+      "search": [
+        "toyota corolla 2020",
+        "toyota corolla 2019",
+        "toyota corolla sedan"
+      ],
+      "match": [
+        "corolla"
+      ],
+      "avoid": [
+        "ae86",
+        "levin",
+        "trueno",
+        "cross",
+        "hatchback",
+        "gr",
+        "wrc",
+        "e70",
+        "e30",
+        "e80",
+        "e90",
+        "e100",
+        "e110",
+        "e120",
+        "e150"
+      ],
+      "codes": [
+        "e210"
+      ]
+    },
+    {
+      "id": "toyota_corolla_e170",
+      "make": "Toyota",
+      "model": "Corolla",
+      "generation": "E170",
+      "years": [
+        2013,
+        2019
+      ],
+      "body": "sedan",
+      "dims": [
+        4620,
+        1775,
+        1460,
+        2700
+      ],
+      "grille": "wide",
+      "color": "#9aa0a6",
+      "aliases": [
+        "corolla",
+        "королла",
+        "карола",
+        "e170",
+        "e160"
+      ],
+      "search": [
+        "toyota corolla 2015",
+        "toyota corolla 2014",
+        "toyota corolla 2017"
+      ],
+      "match": [
+        "corolla"
+      ],
+      "avoid": [
+        "ae86",
+        "levin",
+        "trueno",
+        "cross",
+        "hatchback",
+        "wrc",
+        "e70",
+        "e30",
+        "e80",
+        "e90",
+        "e100",
+        "e110",
+        "e120",
+        "e210"
+      ],
+      "codes": [
+        "e170",
+        "e160"
+      ]
+    },
+    {
+      "id": "toyota_rav4_xa50",
+      "make": "Toyota",
+      "model": "RAV4",
+      "generation": "XA50",
+      "years": [
+        2019,
+        2026
+      ],
+      "body": "suv",
+      "dims": [
+        4600,
+        1855,
+        1685,
+        2690
+      ],
+      "grille": "wide",
+      "color": "#7d8691",
+      "aliases": [
+        "rav4",
+        "rav 4",
+        "рав4",
+        "рав 4",
+        "xa50"
+      ],
+      "search": [
+        "toyota rav4 2020",
+        "toyota rav4 2019",
+        "toyota rav4"
+      ],
+      "match": [
+        "rav4",
+        "rav 4"
+      ],
+      "codes": [
+        "xa50"
+      ],
+      "avoid": [
+        "xa40",
+        "xa30"
+      ]
+    },
+    {
+      "id": "toyota_rav4_xa40",
+      "make": "Toyota",
+      "model": "RAV4",
+      "generation": "XA40",
+      "years": [
+        2013,
+        2019
+      ],
+      "body": "suv",
+      "dims": [
+        4570,
+        1845,
+        1670,
+        2660
+      ],
+      "grille": "wide",
+      "color": "#e8e8e8",
+      "aliases": [
+        "rav4",
+        "rav 4",
+        "рав4",
+        "рав 4",
+        "xa40"
+      ],
+      "search": [
+        "toyota rav4 2016",
+        "toyota rav4 2015",
+        "toyota rav4"
+      ],
+      "match": [
+        "rav4",
+        "rav 4"
+      ],
+      "codes": [
+        "xa40"
+      ],
+      "avoid": [
+        "xa50",
+        "xa30"
+      ]
+    },
+    {
+      "id": "toyota_prado_150",
+      "make": "Toyota",
+      "model": "Land Cruiser Prado",
+      "generation": "150",
+      "years": [
+        2009,
+        2023
+      ],
+      "body": "suv",
+      "dims": [
+        4840,
+        1885,
+        1845,
+        2790
+      ],
+      "grille": "wide",
+      "color": "#1f2328",
+      "aliases": [
+        "prado",
+        "прадо",
+        "land cruiser prado",
+        "ленд крузер прадо",
+        "lc150",
+        "150",
+        "j150"
+      ],
+      "search": [
+        "toyota land cruiser prado",
+        "toyota prado 150",
+        "toyota prado"
+      ],
+      "match": [
+        "prado"
+      ],
+      "avoid": [
+        "90",
+        "95",
+        "120",
+        "250"
+      ],
+      "codes": [
+        "150",
+        "j150",
+        "lc150"
+      ]
+    },
+    {
+      "id": "toyota_lc300",
+      "make": "Toyota",
+      "model": "Land Cruiser",
+      "generation": "300",
+      "years": [
+        2021,
+        2026
+      ],
+      "body": "suv",
+      "dims": [
+        4985,
+        1980,
+        1925,
+        2850
+      ],
+      "grille": "wide",
+      "color": "#f2f2f2",
+      "aliases": [
+        "lc300",
+        "lc 300",
+        "land cruiser 300",
+        "ленд крузер 300",
+        "300",
+        "j300"
+      ],
+      "search": [
+        "toyota land cruiser 300",
+        "land cruiser 300",
+        "toyota land cruiser 2022"
+      ],
+      "match": [
+        "land cruiser 300",
+        "lc300",
+        "lc 300",
+        "land cruiser 2022",
+        "land cruiser 2021",
+        "land cruiser 2023"
+      ],
+      "avoid": [
+        "prado",
+        "200"
+      ],
+      "codes": [
+        "300",
+        "j300",
+        "lc300"
+      ]
+    },
+    {
+      "id": "toyota_hilux_an120",
+      "make": "Toyota",
+      "model": "Hilux",
+      "generation": "AN120",
+      "years": [
+        2015,
+        2026
+      ],
+      "body": "suv",
+      "dims": [
+        5330,
+        1855,
+        1815,
+        3085
+      ],
+      "grille": "wide",
+      "color": "#d9d9d9",
+      "aliases": [
+        "hilux",
+        "хайлюкс",
+        "хайлакс",
+        "an120",
+        "revo"
+      ],
+      "search": [
+        "toyota hilux 2018",
+        "toyota hilux revo",
+        "toyota hilux"
+      ],
+      "match": [
+        "hilux"
+      ],
+      "avoid": [
+        "surf",
+        "1985",
+        "1990",
+        "1995",
+        "n30",
+        "n40",
+        "n50",
+        "n60",
+        "n70",
+        "n80"
+      ],
+      "codes": [
+        "an120",
+        "revo"
+      ]
+    },
+    {
+      "id": "toyota_highlander_xu70",
+      "make": "Toyota",
+      "model": "Highlander",
+      "generation": "XU70",
+      "years": [
+        2019,
+        2026
+      ],
+      "body": "suv",
+      "dims": [
+        4950,
+        1930,
+        1730,
+        2850
+      ],
+      "grille": "wide",
+      "color": "#2b2f36",
+      "aliases": [
+        "highlander",
+        "хайлендер",
+        "xu70"
+      ],
+      "search": [
+        "toyota highlander 2020",
+        "toyota highlander"
+      ],
+      "match": [
+        "highlander"
+      ],
+      "codes": [
+        "xu70"
+      ]
+    },
+    {
+      "id": "lexus_lx_570",
+      "make": "Lexus",
+      "model": "LX",
+      "generation": "J200 (LX 570)",
+      "years": [
+        2007,
+        2021
+      ],
+      "body": "suv",
+      "dims": [
+        5065,
+        1980,
+        1865,
+        2850
+      ],
+      "grille": "wide",
+      "color": "#1f2328",
+      "aliases": [
+        "lx",
+        "лх",
+        "lx570",
+        "lx 570",
+        "лх570",
+        "570",
+        "lx450d",
+        "lx 450d"
+      ],
+      "search": [
+        "lexus lx 570",
+        "lexus lx570",
+        "lexus lx"
+      ],
+      "match": [
+        "lx570",
+        "lx 570",
+        "lx450d",
+        "lx 450d",
+        "lx"
+      ],
+      "avoid": [
+        "600",
+        "lx600",
+        "lx 600",
+        "470"
+      ],
+      "codes": [
+        "570",
+        "j200"
+      ]
+    },
+    {
+      "id": "lexus_es_xz10",
+      "make": "Lexus",
+      "model": "ES",
+      "generation": "XZ10",
+      "years": [
+        2018,
+        2026
+      ],
+      "body": "sedan",
+      "dims": [
+        4975,
+        1865,
+        1445,
+        2870
+      ],
+      "grille": "wide",
+      "color": "#8a8f96",
+      "aliases": [
+        "es",
+        "es250",
+        "es 250",
+        "es350",
+        "es 350",
+        "es300h",
+        "es 300h"
+      ],
+      "search": [
+        "lexus es 2019",
+        "lexus es 350",
+        "lexus es"
+      ],
+      "match": [
+        "es",
+        "es250",
+        "es 250",
+        "es350",
+        "es 350",
+        "es300h",
+        "es 300h"
+      ],
+      "codes": [
+        "xz10"
+      ]
+    },
+    {
+      "id": "lexus_gx_460",
+      "make": "Lexus",
+      "model": "GX",
+      "generation": "J150 (GX 460)",
+      "years": [
+        2009,
+        2023
+      ],
+      "body": "suv",
+      "dims": [
+        4805,
+        1885,
+        1885,
+        2790
+      ],
+      "grille": "wide",
+      "color": "#e8e8e8",
+      "aliases": [
+        "gx",
+        "gx460",
+        "gx 460",
+        "гх",
+        "гх460"
+      ],
+      "search": [
+        "lexus gx 460",
+        "lexus gx460",
+        "lexus gx"
+      ],
+      "match": [
+        "gx460",
+        "gx 460",
+        "gx"
+      ],
+      "avoid": [
+        "470",
+        "550"
+      ],
+      "codes": [
+        "460",
+        "j150"
+      ]
+    },
+    {
+      "id": "hyundai_elantra_cn7",
+      "make": "Hyundai",
+      "model": "Elantra",
+      "generation": "CN7",
+      "years": [
+        2020,
+        2026
+      ],
+      "body": "sedan",
+      "dims": [
+        4675,
+        1825,
+        1430,
+        2720
+      ],
+      "grille": "wide",
+      "color": "#c8ccd2",
+      "aliases": [
+        "elantra",
+        "элантра",
+        "avante",
+        "cn7"
+      ],
+      "search": [
+        "hyundai elantra 2021",
+        "hyundai elantra",
+        "hyundai avante"
+      ],
+      "match": [
+        "elantra",
+        "avante"
+      ],
+      "codes": [
+        "cn7"
+      ]
+    },
+    {
+      "id": "hyundai_sonata_dn8",
+      "make": "Hyundai",
+      "model": "Sonata",
+      "generation": "DN8",
+      "years": [
+        2019,
+        2026
+      ],
+      "body": "sedan",
+      "dims": [
+        4900,
+        1860,
+        1445,
+        2840
+      ],
+      "grille": "wide",
+      "color": "#1f2328",
+      "aliases": [
+        "sonata",
+        "соната",
+        "dn8"
+      ],
+      "search": [
+        "hyundai sonata 2020",
+        "hyundai sonata dn8",
+        "hyundai sonata"
+      ],
+      "match": [
+        "sonata"
+      ],
+      "codes": [
+        "dn8"
+      ]
+    },
+    {
+      "id": "hyundai_santa_fe_tm",
+      "make": "Hyundai",
+      "model": "Santa Fe",
+      "generation": "TM",
+      "years": [
+        2018,
+        2023
+      ],
+      "body": "suv",
+      "dims": [
+        4770,
+        1890,
+        1680,
+        2765
+      ],
+      "grille": "wide",
+      "color": "#3a3f47",
+      "aliases": [
+        "santa fe",
+        "santafe",
+        "санта фе",
+        "санта-фе"
+      ],
+      "search": [
+        "hyundai santa fe 2019",
+        "hyundai santa fe"
+      ],
+      "match": [
+        "santa fe",
+        "santafe"
+      ],
+      "codes": [
+        "tm"
+      ]
+    },
+    {
+      "id": "hyundai_creta",
+      "make": "Hyundai",
+      "model": "Creta",
+      "generation": "GS",
+      "years": [
+        2016,
+        2021
+      ],
+      "body": "suv",
+      "dims": [
+        4270,
+        1780,
+        1630,
+        2590
+      ],
+      "grille": "wide",
+      "color": "#e8e8e8",
+      "aliases": [
+        "creta",
+        "крета",
+        "ix25"
+      ],
+      "search": [
+        "hyundai creta",
+        "hyundai ix25"
+      ],
+      "match": [
+        "creta",
+        "ix25"
+      ]
+    },
+    {
+      "id": "kia_k5_dl3",
+      "make": "Kia",
+      "model": "K5",
+      "generation": "DL3",
+      "years": [
+        2019,
+        2026
+      ],
+      "body": "sedan",
+      "dims": [
+        4905,
+        1860,
+        1445,
+        2850
+      ],
+      "grille": "wide",
+      "color": "#1f2328",
+      "aliases": [
+        "k5",
+        "к5",
+        "dl3"
+      ],
+      "search": [
+        "kia k5 2021",
+        "kia k5",
+        "kia optima 2021"
+      ],
+      "match": [
+        "k5"
+      ],
+      "codes": [
+        "dl3"
+      ]
+    },
+    {
+      "id": "kia_optima_jf",
+      "make": "Kia",
+      "model": "Optima",
+      "generation": "JF",
+      "years": [
+        2015,
+        2020
+      ],
+      "body": "sedan",
+      "dims": [
+        4855,
+        1860,
+        1465,
+        2805
+      ],
+      "grille": "wide",
+      "color": "#e8e8e8",
+      "aliases": [
+        "optima",
+        "оптима",
+        "jf"
+      ],
+      "search": [
+        "kia optima 2017",
+        "kia optima"
+      ],
+      "match": [
+        "optima"
+      ],
+      "codes": [
+        "jf"
+      ]
+    },
+    {
+      "id": "kia_sorento_mq4",
+      "make": "Kia",
+      "model": "Sorento",
+      "generation": "MQ4",
+      "years": [
+        2020,
+        2026
+      ],
+      "body": "suv",
+      "dims": [
+        4810,
+        1900,
+        1700,
+        2815
+      ],
+      "grille": "wide",
+      "color": "#2b2f36",
+      "aliases": [
+        "sorento",
+        "соренто",
+        "mq4"
+      ],
+      "search": [
+        "kia sorento 2021",
+        "kia sorento"
+      ],
+      "match": [
+        "sorento"
+      ],
+      "codes": [
+        "mq4"
+      ]
+    },
+    {
+      "id": "kia_cerato_bd",
+      "make": "Kia",
+      "model": "Cerato",
+      "generation": "BD",
+      "years": [
+        2018,
+        2024
+      ],
+      "body": "sedan",
+      "dims": [
+        4640,
+        1800,
+        1440,
+        2700
+      ],
+      "grille": "wide",
+      "color": "#c8ccd2",
+      "aliases": [
+        "cerato",
+        "серато",
+        "церато",
+        "forte",
+        "k3"
+      ],
+      "search": [
+        "kia cerato 2019",
+        "kia forte 2019",
+        "kia cerato"
+      ],
+      "match": [
+        "cerato",
+        "forte",
+        "k3"
+      ],
+      "codes": [
+        "bd"
+      ]
+    },
+    {
+      "id": "daewoo_nexia",
+      "make": "Daewoo",
+      "model": "Nexia",
+      "generation": "N150",
+      "years": [
+        1995,
+        2016
+      ],
+      "body": "sedan",
+      "dims": [
+        4482,
+        1662,
+        1393,
+        2520
+      ],
+      "grille": "wide",
+      "color": "#e8e8e8",
+      "aliases": [
+        "nexia",
+        "нексия",
+        "нексиа",
+        "cielo",
+        "n150"
+      ],
+      "search": [
+        "daewoo nexia",
+        "daewoo cielo",
+        "daewoo racer"
+      ],
+      "match": [
+        "nexia",
+        "cielo",
+        "racer"
+      ]
+    },
+    {
+      "id": "daewoo_matiz",
+      "make": "Daewoo",
+      "model": "Matiz",
+      "generation": "M200",
+      "years": [
+        1998,
+        2015
+      ],
+      "body": "hatchback",
+      "dims": [
+        3495,
+        1495,
+        1485,
+        2340
+      ],
+      "grille": "wide",
+      "color": "#d64545",
+      "aliases": [
+        "matiz",
+        "матиз"
+      ],
+      "search": [
+        "daewoo matiz",
+        "chevrolet matiz"
+      ],
+      "match": [
+        "matiz"
+      ]
+    },
+    {
+      "id": "chevrolet_onix",
+      "make": "Chevrolet",
+      "model": "Onix",
+      "generation": "Onix II",
+      "years": [
+        2019,
+        2026
+      ],
+      "body": "sedan",
+      "dims": [
+        4474,
+        1730,
+        1471,
+        2600
+      ],
+      "grille": "wide",
+      "color": "#c8ccd2",
+      "aliases": [
+        "onix",
+        "оникс"
+      ],
+      "search": [
+        "chevrolet onix sedan",
+        "chevrolet onix 2020",
+        "chevrolet onix"
+      ],
+      "match": [
+        "onix"
+      ]
+    },
+    {
+      "id": "lada_vesta",
+      "make": "Lada",
+      "model": "Vesta",
+      "generation": "2180",
+      "years": [
+        2015,
+        2026
+      ],
+      "body": "sedan",
+      "dims": [
+        4410,
+        1764,
+        1497,
+        2635
+      ],
+      "grille": "wide",
+      "color": "#e8e8e8",
+      "aliases": [
+        "vesta",
+        "веста",
+        "2180"
+      ],
+      "search": [
+        "lada vesta",
+        "lada vesta sedan"
+      ],
+      "match": [
+        "vesta",
+        "2180"
+      ],
+      "avoid": [
+        "sw cross",
+        "cross"
+      ]
+    },
+    {
+      "id": "lada_niva",
+      "make": "Lada",
+      "model": "Niva Legend",
+      "generation": "2121",
+      "years": [
+        1977,
+        2026
+      ],
+      "body": "suv",
+      "dims": [
+        3740,
+        1680,
+        1640,
+        2200
+      ],
+      "grille": "wide",
+      "color": "#3d5a3a",
+      "aliases": [
+        "niva",
+        "нива",
+        "2121",
+        "21213",
+        "21214",
+        "4x4",
+        "легенд",
+        "legend"
+      ],
+      "search": [
+        "lada niva",
+        "vaz 2121",
+        "lada niva 4x4"
+      ],
+      "match": [
+        "niva",
+        "2121",
+        "21213",
+        "21214"
+      ],
+      "avoid": [
+        "chevrolet",
+        "travel",
+        "2123"
+      ]
+    },
+    {
+      "id": "lada_2107",
+      "make": "Lada",
+      "model": "2107",
+      "generation": "2107",
+      "years": [
+        1982,
+        2012
+      ],
+      "body": "sedan",
+      "dims": [
+        4145,
+        1620,
+        1440,
+        2424
+      ],
+      "grille": "wide",
+      "color": "#e8e8e8",
+      "aliases": [
+        "2107",
+        "семерка",
+        "семёрка",
+        "ваз 2107"
+      ],
+      "search": [
+        "vaz 2107",
+        "lada 2107",
+        "lada riva"
+      ],
+      "match": [
+        "2107",
+        "2105",
+        "riva"
+      ]
+    },
+    {
+      "id": "lada_priora",
+      "make": "Lada",
+      "model": "Priora",
+      "generation": "2170",
+      "years": [
+        2007,
+        2018
+      ],
+      "body": "sedan",
+      "dims": [
+        4350,
+        1680,
+        1420,
+        2492
+      ],
+      "grille": "wide",
+      "color": "#1f2328",
+      "aliases": [
+        "priora",
+        "приора",
+        "2170"
+      ],
+      "search": [
+        "lada priora",
+        "vaz 2170"
+      ],
+      "match": [
+        "priora",
+        "2170"
+      ]
+    },
+    {
+      "id": "vw_passat_b8",
+      "make": "Volkswagen",
+      "model": "Passat",
+      "generation": "B8",
+      "years": [
+        2014,
+        2023
+      ],
+      "body": "sedan",
+      "dims": [
+        4767,
+        1832,
+        1456,
+        2791
+      ],
+      "grille": "wide",
+      "color": "#1f2328",
+      "aliases": [
+        "passat",
+        "пассат",
+        "b8"
+      ],
+      "search": [
+        "volkswagen passat b8",
+        "volkswagen passat 2016",
+        "vw passat"
+      ],
+      "match": [
+        "passat"
+      ],
+      "avoid": [
+        "variant",
+        "alltrack",
+        "b5",
+        "b6",
+        "b3",
+        "b4",
+        "cc",
+        "b1",
+        "b2",
+        "b7"
+      ],
+      "codes": [
+        "b8"
+      ]
+    },
+    {
+      "id": "vw_tiguan_2",
+      "make": "Volkswagen",
+      "model": "Tiguan",
+      "generation": "AD1",
+      "years": [
+        2016,
+        2024
+      ],
+      "body": "suv",
+      "dims": [
+        4486,
+        1839,
+        1673,
+        2681
+      ],
+      "grille": "wide",
+      "color": "#e8e8e8",
+      "aliases": [
+        "tiguan",
+        "тигуан"
+      ],
+      "search": [
+        "volkswagen tiguan 2018",
+        "volkswagen tiguan"
+      ],
+      "match": [
+        "tiguan"
+      ]
+    },
+    {
+      "id": "skoda_octavia_a7",
+      "make": "Skoda",
+      "model": "Octavia",
+      "generation": "A7",
+      "years": [
+        2013,
+        2020
+      ],
+      "body": "sedan",
+      "dims": [
+        4659,
+        1814,
+        1461,
+        2686
+      ],
+      "grille": "wide",
+      "color": "#e8e8e8",
+      "aliases": [
+        "octavia",
+        "октавия",
+        "a7"
+      ],
+      "search": [
+        "skoda octavia a7",
+        "skoda octavia 2017",
+        "skoda octavia"
+      ],
+      "match": [
+        "octavia"
+      ],
+      "avoid": [
+        "combi",
+        "wagon",
+        "a5",
+        "tour"
+      ],
+      "codes": [
+        "a7"
+      ]
+    },
+    {
+      "id": "mercedes_w222",
+      "make": "Mercedes-Benz",
+      "model": "S-Class",
+      "generation": "W222",
+      "years": [
+        2013,
+        2020
+      ],
+      "body": "sedan",
+      "dims": [
+        5116,
+        1899,
+        1496,
+        3035
+      ],
+      "grille": "wide",
+      "color": "#1f2328",
+      "aliases": [
+        "w222",
+        "в222",
+        "s-class",
+        "s class",
+        "s500",
+        "s560",
+        "s63",
+        "s 63",
+        "s65"
+      ],
+      "search": [
+        "mercedes s class w222",
+        "mercedes benz s63 amg w222",
+        "mercedes w222"
+      ],
+      "match": [
+        "w222",
+        "s-class",
+        "s class",
+        "s500",
+        "s560",
+        "s63",
+        "s65",
+        "s 63",
+        "s 500"
+      ],
+      "avoid": [
+        "coupe",
+        "cabriolet",
+        "w221",
+        "w223",
+        "w140"
+      ],
+      "codes": [
+        "w222"
+      ]
+    },
+    {
+      "id": "mercedes_w213",
+      "make": "Mercedes-Benz",
+      "model": "E-Class",
+      "generation": "W213",
+      "years": [
+        2016,
+        2023
+      ],
+      "body": "sedan",
+      "dims": [
+        4923,
+        1852,
+        1468,
+        2939
+      ],
+      "grille": "wide",
+      "color": "#8a8f96",
+      "aliases": [
+        "w213",
+        "в213",
+        "e-class",
+        "e class",
+        "e200",
+        "e300",
+        "e63"
+      ],
+      "search": [
+        "mercedes e class w213",
+        "mercedes benz e63 amg 2018",
+        "mercedes w213"
+      ],
+      "match": [
+        "w213",
+        "e-class",
+        "e class",
+        "e63",
+        "e300",
+        "e200"
+      ],
+      "avoid": [
+        "coupe",
+        "cabriolet",
+        "w212",
+        "w211",
+        "w210",
+        "w124",
+        "all-terrain"
+      ],
+      "codes": [
+        "w213"
+      ]
+    },
+    {
+      "id": "mercedes_w210",
+      "make": "Mercedes-Benz",
+      "model": "E-Class",
+      "generation": "W210",
+      "years": [
+        1995,
+        2003
+      ],
+      "body": "sedan",
+      "dims": [
+        4795,
+        1799,
+        1441,
+        2833
+      ],
+      "grille": "wide",
+      "color": "#1f2328",
+      "aliases": [
+        "w210",
+        "в210",
+        "очкарик"
+      ],
+      "search": [
+        "mercedes w210",
+        "mercedes benz e class w210"
+      ],
+      "match": [
+        "w210"
+      ],
+      "codes": [
+        "w210"
+      ]
+    },
+    {
+      "id": "mercedes_w124",
+      "make": "Mercedes-Benz",
+      "model": "E-Class",
+      "generation": "W124",
+      "years": [
+        1984,
+        1997
+      ],
+      "body": "sedan",
+      "dims": [
+        4740,
+        1740,
+        1446,
+        2800
+      ],
+      "grille": "wide",
+      "color": "#1f2328",
+      "aliases": [
+        "w124",
+        "в124",
+        "кабан"
+      ],
+      "search": [
+        "mercedes w124",
+        "mercedes benz w124",
+        "mercedes 500e"
+      ],
+      "match": [
+        "w124",
+        "500e",
+        "e500"
+      ],
+      "codes": [
+        "w124"
+      ]
+    },
+    {
+      "id": "mercedes_g_w463",
+      "make": "Mercedes-Benz",
+      "model": "G-Class",
+      "generation": "W463",
+      "years": [
+        2018,
+        2026
+      ],
+      "body": "suv",
+      "dims": [
+        4817,
+        1931,
+        1969,
+        2890
+      ],
+      "grille": "wide",
+      "color": "#1f2328",
+      "aliases": [
+        "g-class",
+        "g class",
+        "g63",
+        "g 63",
+        "g500",
+        "гелик",
+        "гелендваген",
+        "w463",
+        "г63"
+      ],
+      "search": [
+        "mercedes g63 amg 2019",
+        "mercedes benz g class",
+        "mercedes g wagon"
+      ],
+      "match": [
+        "g63",
+        "g 63",
+        "g500",
+        "g 500",
+        "g class",
+        "g-class",
+        "g wagon",
+        "g-wagon",
+        "w463",
+        "g550",
+        "gelandewagen"
+      ],
+      "avoid": [
+        "6x6",
+        "4x4²",
+        "4x4 squared",
+        "w460"
+      ],
+      "codes": [
+        "w463"
+      ]
+    },
+    {
+      "id": "bmw_g30",
+      "make": "BMW",
+      "model": "5 Series",
+      "generation": "G30",
+      "years": [
+        2017,
+        2023
+      ],
+      "body": "sedan",
+      "dims": [
+        4936,
+        1868,
+        1479,
+        2975
+      ],
+      "grille": "kidney",
+      "color": "#1d2c4c",
+      "aliases": [
+        "g30",
+        "г30",
+        "530i",
+        "540i",
+        "f90",
+        "m5 f90"
+      ],
+      "search": [
+        "bmw m5 f90",
+        "bmw 5 series g30",
+        "bmw g30"
+      ],
+      "match": [
+        "g30",
+        "f90",
+        "530i",
+        "540i",
+        "m5 2018",
+        "m5 2019",
+        "m5 2020",
+        "m5 competition"
+      ],
+      "codes": [
+        "g30",
+        "f90"
+      ]
+    },
+    {
+      "id": "bmw_e39",
+      "make": "BMW",
+      "model": "5 Series",
+      "generation": "E39",
+      "years": [
+        1995,
+        2004
+      ],
+      "body": "sedan",
+      "dims": [
+        4775,
+        1800,
+        1435,
+        2830
+      ],
+      "grille": "kidney",
+      "color": "#1f2328",
+      "aliases": [
+        "e39",
+        "е39"
+      ],
+      "search": [
+        "bmw e39",
+        "bmw m5 e39"
+      ],
+      "match": [
+        "e39"
+      ],
+      "codes": [
+        "e39"
+      ]
+    },
+    {
+      "id": "bmw_x5_g05",
+      "make": "BMW",
+      "model": "X5",
+      "generation": "G05",
+      "years": [
+        2018,
+        2026
+      ],
+      "body": "suv",
+      "dims": [
+        4922,
+        2004,
+        1745,
+        2975
+      ],
+      "grille": "kidney",
+      "color": "#1f2328",
+      "aliases": [
+        "x5",
+        "х5",
+        "g05"
+      ],
+      "search": [
+        "bmw x5 g05",
+        "bmw x5 2019",
+        "bmw x5 m 2020"
+      ],
+      "match": [
+        "x5"
+      ],
+      "avoid": [
+        "e53",
+        "e70",
+        "f15",
+        "f85",
+        "e70"
+      ],
+      "codes": [
+        "g05",
+        "f95"
+      ]
+    },
+    {
+      "id": "bmw_x5_f15",
+      "make": "BMW",
+      "model": "X5",
+      "generation": "F15",
+      "years": [
+        2013,
+        2018
+      ],
+      "body": "suv",
+      "dims": [
+        4886,
+        1938,
+        1762,
+        2933
+      ],
+      "grille": "kidney",
+      "color": "#e8e8e8",
+      "aliases": [
+        "x5",
+        "х5",
+        "f15"
+      ],
+      "search": [
+        "bmw x5 f15",
+        "bmw x5 2015",
+        "bmw x5 m f85"
+      ],
+      "match": [
+        "x5"
+      ],
+      "avoid": [
+        "e53",
+        "e70",
+        "g05",
+        "f95"
+      ],
+      "codes": [
+        "f15",
+        "f85"
+      ]
+    },
+    {
+      "id": "nissan_x_trail_t32",
+      "make": "Nissan",
+      "model": "X-Trail",
+      "generation": "T32",
+      "years": [
+        2013,
+        2022
+      ],
+      "body": "suv",
+      "dims": [
+        4640,
+        1820,
+        1710,
+        2705
+      ],
+      "grille": "wide",
+      "color": "#8a8f96",
+      "aliases": [
+        "x-trail",
+        "x trail",
+        "xtrail",
+        "икстрейл",
+        "х-трейл",
+        "rogue"
+      ],
+      "search": [
+        "nissan x-trail",
+        "nissan x trail 2017",
+        "nissan rogue 2017"
+      ],
+      "match": [
+        "x-trail",
+        "x trail",
+        "xtrail",
+        "rogue"
+      ],
+      "codes": [
+        "t32"
+      ]
+    },
+    {
+      "id": "mitsubishi_pajero_4",
+      "make": "Mitsubishi",
+      "model": "Pajero",
+      "generation": "IV (V80)",
+      "years": [
+        2006,
+        2021
+      ],
+      "body": "suv",
+      "dims": [
+        4900,
+        1875,
+        1900,
+        2780
+      ],
+      "grille": "wide",
+      "color": "#e8e8e8",
+      "aliases": [
+        "pajero",
+        "паджеро",
+        "montero"
+      ],
+      "search": [
+        "mitsubishi pajero",
+        "mitsubishi montero",
+        "mitsubishi pajero 2015"
+      ],
+      "match": [
+        "pajero",
+        "montero",
+        "shogun"
+      ],
+      "avoid": [
+        "sport",
+        "io",
+        "mini",
+        "pinin",
+        "evolution",
+        "dakar"
+      ]
+    },
+    {
+      "id": "mitsubishi_outlander_3",
+      "make": "Mitsubishi",
+      "model": "Outlander",
+      "generation": "III",
+      "years": [
+        2012,
+        2021
+      ],
+      "body": "suv",
+      "dims": [
+        4695,
+        1810,
+        1710,
+        2670
+      ],
+      "grille": "wide",
+      "color": "#1f2328",
+      "aliases": [
+        "outlander",
+        "аутлендер"
+      ],
+      "search": [
+        "mitsubishi outlander 2016",
+        "mitsubishi outlander"
+      ],
+      "match": [
+        "outlander"
+      ]
+    },
+    {
+      "id": "mazda_6_gj",
+      "make": "Mazda",
+      "model": "6",
+      "generation": "GJ",
+      "years": [
+        2012,
+        2024
+      ],
+      "body": "sedan",
+      "dims": [
+        4870,
+        1840,
+        1450,
+        2830
+      ],
+      "grille": "wide",
+      "color": "#8c1c24",
+      "aliases": [
+        "mazda6",
+        "mazda 6",
+        "мазда 6",
+        "atenza",
+        "gj"
+      ],
+      "search": [
+        "mazda 6 2018",
+        "mazda6",
+        "mazda atenza"
+      ],
+      "match": [
+        "mazda 6",
+        "mazda6",
+        "atenza"
+      ],
+      "avoid": [
+        "wagon",
+        "gg",
+        "gh",
+        "mps"
+      ],
+      "codes": [
+        "gj",
+        "gl"
+      ]
+    },
+    {
+      "id": "haval_jolion",
+      "make": "Haval",
+      "model": "Jolion",
+      "generation": "A01",
+      "years": [
+        2021,
+        2026
+      ],
+      "body": "suv",
+      "dims": [
+        4472,
+        1841,
+        1574,
+        2700
+      ],
+      "grille": "wide",
+      "color": "#e8e8e8",
+      "aliases": [
+        "jolion",
+        "джолион"
+      ],
+      "search": [
+        "haval jolion"
+      ],
+      "match": [
+        "jolion"
+      ]
+    },
+    {
+      "id": "chery_tiggo_7_pro",
+      "make": "Chery",
+      "model": "Tiggo 7 Pro",
+      "generation": "T1E",
+      "years": [
+        2020,
+        2026
+      ],
+      "body": "suv",
+      "dims": [
+        4500,
+        1842,
+        1746,
+        2670
+      ],
+      "grille": "wide",
+      "color": "#8a8f96",
+      "aliases": [
+        "tiggo 7",
+        "tiggo7",
+        "тигго 7",
+        "tiggo"
+      ],
+      "search": [
+        "chery tiggo 7 pro",
+        "chery tiggo 7",
+        "chery tiggo"
+      ],
+      "match": [
+        "tiggo 7",
+        "tiggo7",
+        "tiggo"
+      ]
+    },
+    {
+      "id": "uaz_patriot",
+      "make": "UAZ",
+      "model": "Patriot",
+      "generation": "3163",
+      "years": [
+        2005,
+        2026
+      ],
+      "body": "suv",
+      "dims": [
+        4785,
+        1900,
+        2005,
+        2760
+      ],
+      "grille": "wide",
+      "color": "#3d5a3a",
+      "aliases": [
+        "patriot",
+        "патриот",
+        "3163"
+      ],
+      "search": [
+        "uaz patriot"
+      ],
+      "match": [
+        "patriot",
+        "3163"
+      ]
+    },
+    {
+      "id": "vw_golf_mk7",
+      "make": "Volkswagen",
+      "model": "Golf",
+      "generation": "Mk7",
+      "years": [
+        2012,
+        2020
+      ],
+      "body": "hatchback",
+      "dims": [
+        4255,
+        1799,
+        1452,
+        2637
+      ],
+      "grille": "wide",
+      "color": "#e8e8e8",
+      "aliases": [
+        "golf",
+        "гольф",
+        "mk7"
+      ],
+      "search": [
+        "volkswagen golf 7",
+        "volkswagen golf mk7",
+        "vw golf"
+      ],
+      "match": [
+        "golf"
+      ],
+      "avoid": [
+        "mk1",
+        "mk2",
+        "mk3",
+        "mk4",
+        "mk5",
+        "mk8",
+        "variant",
+        "r32",
+        "cart"
+      ],
+      "codes": [
+        "mk7",
+        "7"
+      ]
+    }
+  ],
+  "make_aliases": {
+    "BMW": [
+      "bmw",
+      "бмв",
+      "бэмвэ"
+    ],
+    "Toyota": [
+      "toyota",
+      "тойота",
+      "таета"
+    ],
+    "Lexus": [
+      "lexus",
+      "лексус"
+    ],
+    "Hyundai": [
+      "hyundai",
+      "хендай",
+      "хюндай",
+      "хундай",
+      "хёндэ"
+    ],
+    "Kia": [
+      "kia",
+      "киа"
+    ],
+    "Chevrolet": [
+      "chevrolet",
+      "шевроле",
+      "шевролет",
+      "ravon",
+      "равон"
+    ],
+    "Lada": [
+      "lada",
+      "лада",
+      "ваз",
+      "vaz"
+    ],
+    "Volkswagen": [
+      "volkswagen",
+      "vw",
+      "фольксваген",
+      "фольц"
+    ],
+    "Mercedes-Benz": [
+      "mercedes-benz",
+      "mercedes",
+      "мерседес",
+      "мерс",
+      "benz"
+    ],
+    "Audi": [
+      "audi",
+      "ауди"
+    ],
+    "Nissan": [
+      "nissan",
+      "ниссан",
+      "нисан"
+    ],
+    "Mitsubishi": [
+      "mitsubishi",
+      "митсубиси",
+      "мицубиси",
+      "митсубиши",
+      "мицубиши"
+    ],
+    "Mazda": [
+      "mazda",
+      "мазда"
+    ],
+    "Skoda": [
+      "skoda",
+      "škoda",
+      "шкода"
+    ],
+    "Daewoo": [
+      "daewoo",
+      "дэу",
+      "деу",
+      "део"
+    ],
+    "Haval": [
+      "haval",
+      "хавал",
+      "хавейл"
+    ],
+    "Chery": [
+      "chery",
+      "чери"
+    ],
+    "UAZ": [
+      "uaz",
+      "уаз"
+    ],
+    "Honda": [
+      "honda",
+      "хонда"
+    ],
+    "Ford": [
+      "ford",
+      "форд"
+    ],
+    "Renault": [
+      "renault",
+      "рено"
+    ],
+    "Subaru": [
+      "subaru",
+      "субару"
+    ],
+    "Porsche": [
+      "porsche",
+      "порше"
+    ],
+    "Tesla": [
+      "tesla",
+      "тесла"
+    ],
+    "Geely": [
+      "geely",
+      "джили"
+    ],
+    "Land Rover": [
+      "land rover",
+      "range rover",
+      "ленд ровер",
+      "рендж ровер"
+    ],
+    "Infiniti": [
+      "infiniti",
+      "инфинити"
+    ],
+    "Opel": [
+      "opel",
+      "опель"
+    ],
+    "Peugeot": [
+      "peugeot",
+      "пежо"
+    ],
+    "Volvo": [
+      "volvo",
+      "вольво"
+    ],
+    "Jeep": [
+      "jeep"
+    ],
+    "Suzuki": [
+      "suzuki",
+      "сузуки"
+    ],
+    "JAC": [
+      "jac",
+      "джак"
+    ],
+    "Changan": [
+      "changan",
+      "чанган"
+    ],
+    "GAZ": [
+      "gaz",
+      "газ",
+      "газель"
+    ],
+    "Daihatsu": [
+      "daihatsu"
+    ]
+  },
+  "body_keywords": {
+    "suv": [
+      "suv",
+      "кроссовер",
+      "внедорожник",
+      "джип",
+      "x3",
+      "x5",
+      "x6",
+      "x7",
+      "rav4",
+      "rav 4",
+      "рав4",
+      "prado",
+      "прадо",
+      "highlander",
+      "lx",
+      "gx",
+      "nx",
+      "santa fe",
+      "санта фе",
+      "creta",
+      "крета",
+      "sorento",
+      "соренто",
+      "seltos",
+      "duster",
+      "дастер",
+      "niva",
+      "нива",
+      "captiva",
+      "tahoe",
+      "q5",
+      "q7",
+      "glc",
+      "gle",
+      "gls",
+      "tiguan",
+      "тигуан",
+      "touareg",
+      "chery tiggo",
+      "tiggo",
+      "jolion",
+      "haval",
+      "хавал",
+      "x-trail",
+      "outlander",
+      "forester",
+      "cr-v",
+      "4runner"
+    ],
+    "hatchback": [
+      "hatchback",
+      "хэтчбек",
+      "хетчбек",
+      "golf",
+      "гольф",
+      "i30",
+      "yaris",
+      "matiz",
+      "матиз",
+      "spark",
+      "спарк",
+      "picanto",
+      "fit",
+      "jazz",
+      "ceed",
+      "1 series",
+      "a3 sportback",
+      "polo hatch"
+    ],
+    "wagon": [
+      "wagon",
+      "универсал",
+      "touring",
+      "avant",
+      "estate",
+      "kombi",
+      "largus",
+      "ларгус"
+    ]
+  }
+}

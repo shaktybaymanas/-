@@ -1,0 +1,38 @@
+{
+  "status": "ok",
+  "uid": "6c4022a7eadc46de823a3b4f77a23226",
+  "title": "British Unmarked BMW 530D F10",
+  "author": "United Project",
+  "author_url": "https://sketchfab.com/dsukias1an47",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/none-6c4022a7eadc46de823a3b4f77a23226",
+  "faces": 113183,
+  "size": 4292708,
+  "source": "Objaverse 1.0 (allenai/objaverse)",
+  "downloaded": 1796197825.1847804,
+  "choice": 0,
+  "candidates": [
+    {
+      "uid": "6c4022a7eadc46de823a3b4f77a23226",
+      "name": "British Unmarked BMW 530D F10",
+      "author": "United Project",
+      "author_url": "https://sketchfab.com/dsukias1an47",
+      "license": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/none-6c4022a7eadc46de823a3b4f77a23226",
+      "faces": 113183,
+      "size": 4292708,
+      "likes": 11,
+      "categories": [
+        "cars-vehicles"
+      ],
+      "score": 87.94,
+      "path": "glbs/000-146/6c4022a7eadc46de823a3b4f77a23226.glb"
+    }
+  ],
+  "flip": false,
+  "queries": [
+    "bmw m5 f10",
+    "bmw 5 series f10",
+    "bmw f10"
+  ]
+}

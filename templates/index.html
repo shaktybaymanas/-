@@ -1,88 +1,150 @@
 <!doctype html>
-<html lang="{{ lang|default('ru') }}" data-theme="{{ theme|default('dark') }}">
+<html lang="{{ lang|default('ru') }}" data-theme="{{ theme|default('light') }}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="{{ '#f8f7fa' if theme == 'light' else '#121016' }}">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="{{ '#111214' if theme == 'dark' else '#f4f4f2' }}">
+  <meta name="description" content="AI Car Doctor">
   <title data-i18n="document_title">{{ t('document_title') }}</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="{{ url_for('static', filename='icons/icon.svg') }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="{{ url_for('static', filename='vendor/inter/Inter-Regular.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='vendor/inter/Inter-SemiBold.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
   <script id="ui-translations" type="application/json">{{ ui_translations|tojson }}</script>
   <script id="form-examples" type="application/json">{{ examples|tojson }}</script>
+  <script type="importmap">{"imports": {"three": "{{ url_for('static', filename='vendor/three/three.module.min.js') }}", "three/addons/": "{{ url_for('static', filename='vendor/three/addons/') }}"}}</script>
   <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/enhance.js') }}"></script>
 </head>
 <body>
-  <div class="layout">
-    <aside class="sidebar" aria-label="{{ t('app_sections') }}" data-i18n-aria-label="app_sections">
-      <a class="brand" href="#diagnosis" data-page="diagnosis">
-        <span class="brand-icon" data-icon="brand"></span>
-        <span><strong>AI Car Doctor</strong><small><span data-i18n="brand_subtitle">{{ t('brand_subtitle') }}</span></small></span>
-      </a>
-      <nav class="menu" aria-label="{{ t('navigation') }}" data-i18n-aria-label="navigation">
-        <a class="menu-link is-active" href="#diagnosis" data-page="diagnosis" aria-current="page"><span data-icon="stethoscope"></span><span data-i18n="nav_diagnosis">{{ t('nav_diagnosis') }}</span></a>
-        <a class="menu-link" href="#garage" data-page="garage"><span data-icon="car"></span><span data-i18n="nav_garage">{{ t('nav_garage') }}</span></a>
-        <a class="menu-link" href="#prediction" data-page="prediction"><span data-icon="trend"></span><span data-i18n="nav_prediction">{{ t('nav_prediction') }}</span></a>
-        <a class="menu-link" href="#assistant" data-page="assistant"><span data-icon="message"></span><span data-i18n="nav_assistant">{{ t('nav_assistant') }}</span></a>
-        <a class="menu-link" href="#history" data-page="history"><span data-icon="history"></span><span data-i18n="nav_history">{{ t('nav_history') }}</span></a>
-        <a class="menu-link" href="#model" data-page="model"><span data-icon="layers"></span><span data-i18n="nav_model">{{ t('nav_model') }}</span></a>
-      </nav>
-      <div class="sidebar-note">
-        <span data-icon="lock" class="sidebar-note-icon"></span>
-        <div><strong><span data-i18n="history_local">{{ t('history_local') }}</span></strong><p><span data-i18n="history_local_note">{{ t('history_local_note') }}</span></p></div>
-      </div>
-    </aside>
+  <a class="skip-link" href="#main" data-i18n="skip_to_content">{{ t('skip_to_content') }}</a>
+  <header class="topnav">
+    <a class="brand" href="#diagnosis" data-page="diagnosis" aria-label="AI Car Doctor">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <strong>AI Car Doctor</strong>
+      <small class="brand-subtitle" data-i18n="brand_subtitle">{{ t('brand_subtitle') }}</small>
+    </a>
+    <nav class="menu" aria-label="{{ t('navigation') }}" data-i18n-aria-label="navigation">
+      <a class="menu-link is-active" href="#diagnosis" data-page="diagnosis" aria-current="page"><span data-icon="stethoscope"></span><span data-i18n="nav_diagnosis">{{ t('nav_diagnosis') }}</span></a>
+      <a class="menu-link" href="#garage" data-page="garage"><span data-icon="car"></span><span data-i18n="nav_garage">{{ t('nav_garage') }}</span></a>
+      <a class="menu-link" href="#prediction" data-page="prediction"><span data-icon="trend"></span><span data-i18n="nav_prediction">{{ t('nav_prediction') }}</span></a>
+      <a class="menu-link" href="#history" data-page="history"><span data-icon="history"></span><span data-i18n="nav_history">{{ t('nav_history') }}</span></a>
+      <a class="menu-link" href="#assistant" data-page="assistant"><span data-icon="message"></span><span data-i18n="nav_assistant">{{ t('nav_assistant') }}</span></a>
+      <a class="menu-link" href="#model" data-page="model"><span data-icon="layers"></span><span data-i18n="nav_model">{{ t('nav_model') }}</span></a>
+    </nav>
+    <div class="topnav-actions" role="group" aria-label="{{ t('interface_settings') }}" data-i18n-aria-label="interface_settings">
+      <label class="preference">
+        <span class="sr-only" data-i18n="language_label">{{ t('language_label') }}</span>
+        <select id="language-select">
+          <option value="ru" lang="ru"{% if lang != 'kk' %} selected{% endif %}>RU</option>
+          <option value="kk" lang="kk"{% if lang == 'kk' %} selected{% endif %}>KZ</option>
+        </select>
+      </label>
+      <label class="preference">
+        <span class="sr-only" data-i18n="theme_label">{{ t('theme_label') }}</span>
+        <select id="theme-select">
+          <option value="light" data-i18n="theme_light">{{ t('theme_light') }}</option>
+          <option value="dark" data-i18n="theme_dark">{{ t('theme_dark') }}</option>
+        </select>
+      </label>
+      <button type="button" class="ghost-button" id="install-app" hidden><span data-icon="download"></span><span data-i18n="install_app">{{ t('install_app') }}</span></button>
+      <a class="cta" href="#diagnosis" id="new-check"><span data-i18n="new_check">{{ t('new_check') }}</span></a>
+    </div>
+  </header>
 
-    <main class="workspace" id="main">
-      <header class="topbar">
-        <div class="breadcrumbs"><span><span data-i18n="workspace">{{ t('workspace') }}</span></span><span data-icon="chevron"></span><strong id="location-name"><span data-i18n="nav_diagnosis">{{ t('nav_diagnosis') }}</span></strong></div>
-        <div class="preferences" role="group" aria-label="{{ t('interface_settings') }}" data-i18n-aria-label="interface_settings">
-          <label class="preference">
-            <span class="sr-only" data-i18n="language_label">{{ t('language_label') }}</span>
-            <select id="language-select">
-              <option value="ru" lang="ru"{% if lang != 'kk' %} selected{% endif %}>Русский</option>
-              <option value="kk" lang="kk"{% if lang == 'kk' %} selected{% endif %}>Қазақша</option>
-            </select>
-          </label>
-          <label class="preference">
-            <span class="sr-only" data-i18n="theme_label">{{ t('theme_label') }}</span>
-            <select id="theme-select">
-              <option value="dark" data-i18n="theme_dark">{{ t('theme_dark') }}</option>
-              <option value="light" data-i18n="theme_light">{{ t('theme_light') }}</option>
-            </select>
-          </label>
-        </div>
-      </header>
+  <main class="workspace" id="main" tabindex="-1">
+    <p class="sr-only" aria-live="polite"><span data-i18n="workspace">{{ t('workspace') }}</span>: <span id="location-name">{{ t('nav_diagnosis') }}</span></p>
 
-      <section class="page" id="page-diagnosis" aria-labelledby="diagnosis-title">
-        <div class="hero">
-          <div class="hero-image" aria-hidden="true"></div>
-          <div class="hero-content">
-            <div class="hero-stripes" aria-hidden="true"><i></i><i></i><i></i></div>
-            <h1 id="diagnosis-title"><span data-i18n="hero_title_first">{{ t('hero_title_first') }}</span><br><span data-i18n="hero_title_second">{{ t('hero_title_second') }}</span></h1>
-            <p><span data-i18n="hero_description">{{ t('hero_description') }}</span></p>
+<section class="page" id="page-diagnosis" aria-labelledby="diagnosis-title">
+        <div class="showroom">
+          <div class="stage" id="car-stage">
+            <div class="stage-head">
+              <form class="car-search" id="car-search" role="search" autocomplete="off">
+                <span class="car-search-icon" data-icon="search"></span>
+                <label class="sr-only" for="car-query" data-i18n="car_search_label">{{ t('car_search_label') }}</label>
+                <input id="car-query" name="q" maxlength="80" placeholder="{{ t('car_search_placeholder') }}" data-i18n-placeholder="car_search_placeholder" spellcheck="false">
+                <button type="button" class="icon-button voice-button" data-voice-target="car-query" title="{{ t('voice_start') }}" data-i18n-title="voice_start" hidden><span data-icon="mic"></span><span class="sr-only" data-i18n="voice_start">{{ t('voice_start') }}</span></button>
+                <span class="model-status" id="model-status" hidden></span>
+                <button type="submit" class="search-go"><span data-i18n="car_show">{{ t('car_show') }}</span></button>
+              </form>
+              <button type="button" class="link-button" id="vin-toggle" aria-expanded="false" aria-controls="vin-form"><span data-icon="vin"></span><span data-i18n="vin_toggle">{{ t('vin_toggle') }}</span></button>
+              <form class="vin-form" id="vin-form" hidden autocomplete="off">
+                <label class="sr-only" for="vin-input" data-i18n="vin_label">{{ t('vin_label') }}</label>
+                <input id="vin-input" name="vin" maxlength="24" placeholder="{{ t('vin_placeholder') }}" data-i18n-placeholder="vin_placeholder" spellcheck="false" class="code-input">
+                <button type="submit" class="pill-button"><span data-i18n="vin_decode">{{ t('vin_decode') }}</span></button>
+                <div class="vin-result" id="vin-result" aria-live="polite"></div>
+              </form>
+              <h1 class="car-title" id="diagnosis-title" data-i18n="stage_title_default">{{ t('stage_title_default') }}</h1>
+              <p class="car-sub" id="car-sub" data-i18n="stage_sub_default">{{ t('stage_sub_default') }}</p>
+              <dl class="specs" id="car-specs"></dl>
+            </div>
+            <div class="viewer" id="car-viewer">
+              <canvas role="img" aria-label="3D"></canvas>
+              <div class="viewer-hotspots"></div>
+              <div class="viewer-loading" id="viewer-loading" hidden><span></span><span data-i18n="model_loading">{{ t('model_loading') }}</span></div>
+              <div class="viewer-fallback" id="viewer-fallback" hidden>
+                <img src="{{ url_for('static', filename='bmw-m5-f90-purple-silk.jpg') }}" alt="" loading="lazy">
+                <p data-i18n="webgl_unavailable">{{ t('webgl_unavailable') }}</p>
+              </div>
+            </div>
+            <div class="stage-bottom">
+              <div class="swatches" role="radiogroup" aria-label="{{ t('body_color') }}" data-i18n-aria-label="body_color">
+                {% for color, name in [('#1d2c4c', 'Imperial Blue'), ('#111214', 'Black Sapphire'), ('#f2f2ef', 'Alpine White'), ('#8a8d93', 'Space Grey'), ('#7a1f2b', 'Melbourne Red'), ('#4b3a6b', 'Purple Silk')] %}
+                <button type="button" class="swatch" role="radio" aria-checked="{{ 'true' if loop.first else 'false' }}" data-color="{{ color }}" style="--swatch: {{ color }}" title="{{ name }}"><span class="sr-only">{{ name }}</span></button>
+                {% endfor %}
+              </div>
+              <span class="stage-hint" data-i18n="drag_hint">{{ t('drag_hint') }}</span>
+              <div class="views" role="group" aria-label="{{ t('view_modes') }}" data-i18n-aria-label="view_modes">
+                <button type="button" data-view="3d" aria-pressed="true" data-i18n="view_3d">{{ t('view_3d') }}</button>
+                <button type="button" data-view="xray" aria-pressed="false" data-i18n="view_xray">{{ t('view_xray') }}</button>
+                <button type="button" data-view="engine" aria-pressed="false" data-i18n="view_engine">{{ t('view_engine') }}</button>
+                <button type="button" data-view="under" aria-pressed="false" data-i18n="view_under">{{ t('view_under') }}</button>
+              </div>
+              <label class="toggle"><input type="checkbox" id="autorotate" checked><span class="toggle-track" aria-hidden="true"></span><span data-i18n="autorotate">{{ t('autorotate') }}</span></label>
+            </div>
+            <p class="model-credit" id="model-credit" hidden></p>
           </div>
-          <div class="hero-caption"><strong>BMW M5 F90</strong><span>Purple Silk</span></div>
-        </div>
 
-        <div class="catalog-strip" role="group" aria-label="{{ t('catalog_label') }}" data-i18n-aria-label="catalog_label">
-          <span class="catalog-title"><span data-icon="layers"></span><span data-i18n="catalog_label">{{ t('catalog_label') }}</span></span>
-          <dl class="catalog-stats">
-            <div><dt data-i18n="catalog_makes">{{ t('catalog_makes') }}</dt><dd data-catalog-stat="makes">{{ (catalog_stats|default({})).makes|default('—') }}</dd></div>
-            <div><dt data-i18n="catalog_models">{{ t('catalog_models') }}</dt><dd data-catalog-stat="models">{{ (catalog_stats|default({})).models|default('—') }}</dd></div>
-            <div><dt data-i18n="catalog_groups">{{ t('catalog_groups') }}</dt><dd data-catalog-stat="symptom_groups">{{ (catalog_stats|default({})).symptom_groups|default('—') }}</dd></div>
-          </dl>
+          <aside class="summary" aria-labelledby="summary-heading">
+            <div class="card summary-card" id="summary-card" aria-live="polite">
+              <p class="kicker" id="summary-heading" data-i18n="summary_state">{{ t('summary_state') }}</p>
+              <div class="summary-empty" id="summary-empty">
+                <div class="score score-empty"><b>—</b><span>/ 100</span></div>
+                <div class="meter"><i style="width: 0"></i></div>
+                <h2 data-i18n="summary_empty_title">{{ t('summary_empty_title') }}</h2>
+                <p data-i18n="summary_empty_hint">{{ t('summary_empty_hint') }}</p>
+              </div>
+              <div class="summary-content" id="summary-content" hidden></div>
+            </div>
+            <form class="ask-bar" id="ask-bar" autocomplete="off">
+              <label class="sr-only" for="ask-input" data-i18n="ask_label">{{ t('ask_label') }}</label>
+              <input id="ask-input" maxlength="1500" placeholder="{{ t('ask_placeholder') }}" data-i18n-placeholder="ask_placeholder">
+              <button type="button" class="icon-button voice-button" data-voice-target="ask-input" title="{{ t('voice_start') }}" data-i18n-title="voice_start" hidden><span data-icon="mic"></span><span class="sr-only" data-i18n="voice_start">{{ t('voice_start') }}</span></button>
+              <button type="submit" class="ask-go" title="{{ t('ask_send') }}" data-i18n-title="ask_send"><span data-icon="arrow"></span><span class="sr-only" data-i18n="ask_send">{{ t('ask_send') }}</span></button>
+            </form>
+          </aside>
         </div>
 
         <div id="garage-active-panel" class="garage-active-panel" aria-live="polite" hidden></div>
 
         <div class="diagnosis-tools">
-          <h2><span data-i18n="diagnostic_method">{{ t('diagnostic_method') }}</span></h2>
+          <div class="tools-head">
+            <h2><span data-i18n="diagnostic_method">{{ t('diagnostic_method') }}</span></h2>
+            <dl class="catalog-stats" aria-label="{{ t('catalog_label') }}" data-i18n-aria-label="catalog_label">
+              <div><dt data-i18n="catalog_makes">{{ t('catalog_makes') }}</dt><dd data-catalog-stat="makes">{{ (catalog_stats|default({})).makes|default('—') }}</dd></div>
+              <div><dt data-i18n="catalog_models">{{ t('catalog_models') }}</dt><dd data-catalog-stat="models">{{ (catalog_stats|default({})).models|default('—') }}</dd></div>
+              <div><dt data-i18n="catalog_groups">{{ t('catalog_groups') }}</dt><dd data-catalog-stat="symptom_groups">{{ (catalog_stats|default({})).symptom_groups|default('—') }}</dd></div>
+            </dl>
+          </div>
           <div class="tabs" role="tablist" aria-label="{{ t('diagnostic_method') }}" data-i18n-aria-label="diagnostic_method">
             <button type="button" role="tab" id="tab-symptoms" aria-controls="panel-symptoms" aria-selected="true" data-mode="symptoms"><span data-icon="stethoscope"></span><span data-i18n="tab_symptoms">{{ t('tab_symptoms') }}</span></button>
             <button type="button" role="tab" id="tab-dtc" aria-controls="panel-dtc" aria-selected="false" tabindex="-1" data-mode="dtc"><span data-icon="code"></span><span data-i18n="tab_dtc">{{ t('tab_dtc') }}</span></button>
             <button type="button" role="tab" id="tab-audio" aria-controls="panel-audio" aria-selected="false" tabindex="-1" data-mode="audio"><span data-icon="audio"></span><span data-i18n="tab_audio">{{ t('tab_audio') }}</span></button>
             <button type="button" role="tab" id="tab-fuel" aria-controls="panel-fuel" aria-selected="false" tabindex="-1" data-mode="fuel"><span data-icon="fuel"></span><span data-i18n="tab_fuel">{{ t('tab_fuel') }}</span></button>
             <button type="button" role="tab" id="tab-telemetry" aria-controls="panel-telemetry" aria-selected="false" tabindex="-1" data-mode="telemetry"><span data-icon="gauge"></span><span data-i18n="tab_telemetry">{{ t('tab_telemetry') }}</span></button>
+            <button type="button" role="tab" id="tab-lights" aria-controls="panel-lights" aria-selected="false" tabindex="-1" data-mode="lights"><span data-icon="light"></span><span data-i18n="tab_lights">{{ t('tab_lights') }}</span></button>
           </div>
         </div>
 
@@ -101,7 +163,8 @@
                   <label><span data-i18n="car_engine">{{ t('car_engine') }}</span> <input name="engine" maxlength="64" placeholder="4.4 V8" autocomplete="off"></label>
                 </div>
                 <p class="field-hint" id="vehicle-catalog-hint" data-i18n="catalog_hint">{{ t('catalog_hint') }}</p>
-                <label><span data-i18n="primary_symptom">{{ t('primary_symptom') }}</span> <span class="required" aria-hidden="true">*</span><textarea name="symptoms" rows="3" maxlength="2000" placeholder="{{ t('symptom_placeholder') }}" data-i18n-placeholder="symptom_placeholder" required></textarea></label>
+                <label><span data-i18n="primary_symptom">{{ t('primary_symptom') }}</span> <span class="required" aria-hidden="true">*</span><textarea id="symptoms-text" name="symptoms" rows="3" maxlength="2000" placeholder="{{ t('symptom_placeholder') }}" data-i18n-placeholder="symptom_placeholder" required></textarea></label>
+                <button type="button" class="voice-inline voice-button" data-voice-target="symptoms-text" hidden><span data-icon="mic"></span><span data-i18n="voice_start">{{ t('voice_start') }}</span></button>
                 <label><span data-i18n="secondary_symptoms">{{ t('secondary_symptoms') }}</span> <span class="optional"><span data-i18n="optional">{{ t('optional') }}</span></span><input name="additional" maxlength="1200" placeholder="{{ t('extra_symptom_placeholder') }}" data-i18n-placeholder="extra_symptom_placeholder"></label>
                 <label><span data-i18n="dtc_code">{{ t('dtc_code') }}</span> <span class="optional"><span data-i18n="optional">{{ t('optional') }}</span></span><input name="dtc" maxlength="5" class="code-input" placeholder="P0301" autocomplete="off" spellcheck="false"></label>
                 <button class="primary" type="submit"><span data-icon="scan"></span><span data-i18n="start_diagnosis">{{ t('start_diagnosis') }}</span></button>
@@ -141,6 +204,20 @@
                 <a class="download-link" href="{{ url_for('static', filename='sample-telemetry.csv') }}" download><span data-icon="download"></span><span data-i18n="download_csv">{{ t('download_csv') }}</span></a>
                 <button class="primary" type="submit"><span data-icon="activity"></span><span data-i18n="open_log">{{ t('open_log') }}</span></button><p class="error" role="alert" hidden></p>
               </form>
+            </div>
+
+            <div id="panel-lights" role="tabpanel" aria-labelledby="tab-lights" hidden>
+              <header class="card-header"><div class="card-heading"><span class="icon-tile" data-icon="light"></span><div><h2><span data-i18n="lights_title">{{ t('lights_title') }}</span></h2><p><span data-i18n="lights_hint">{{ t('lights_hint') }}</span></p></div></div></header>
+              <div class="form lights-form">
+                <label class="upload"><span class="upload-icon" data-icon="camera"></span><strong><span data-i18n="lights_photo">{{ t('lights_photo') }}</span></strong><span><span data-i18n="lights_photo_hint">{{ t('lights_photo_hint') }}</span></span><input type="file" id="lights-photo" accept="image/*" capture="environment"><output class="file-name"></output></label>
+                <p class="field-label" data-i18n="lights_pick">{{ t('lights_pick') }}</p>
+                <div class="lights-grid" id="lights-grid" role="group" aria-label="{{ t('lights_pick') }}" data-i18n-aria-label="lights_pick"></div>
+                <ul class="lights-legend">
+                  <li data-color="red" data-i18n="lights_color_red">{{ t('lights_color_red') }}</li>
+                  <li data-color="amber" data-i18n="lights_color_amber">{{ t('lights_color_amber') }}</li>
+                  <li data-color="green" data-i18n="lights_color_green">{{ t('lights_color_green') }}</li>
+                </ul>
+              </div>
             </div>
           </div>
 
@@ -186,7 +263,8 @@
                 </details>
                 {% endif %}
               </div>
-              <label><span data-i18n="question">{{ t('question') }}</span> <span class="required" aria-hidden="true">*</span><textarea name="issue" rows="4" maxlength="1500" placeholder="{{ t('assistant_placeholder') }}" data-i18n-placeholder="assistant_placeholder" required></textarea></label>
+              <label><span data-i18n="question">{{ t('question') }}</span> <span class="required" aria-hidden="true">*</span><textarea id="assistant-text" name="issue" rows="4" maxlength="1500" placeholder="{{ t('assistant_placeholder') }}" data-i18n-placeholder="assistant_placeholder" required></textarea></label>
+              <button type="button" class="voice-inline voice-button" data-voice-target="assistant-text" hidden><span data-icon="mic"></span><span data-i18n="voice_start">{{ t('voice_start') }}</span></button>
               <button class="primary" type="submit"><span data-icon="message"></span><span data-i18n="explain">{{ t('explain') }}</span></button><p class="error" role="alert" hidden></p>
             </form>
           </div>
@@ -247,6 +325,15 @@
             <div id="garage-list" class="garage-list" aria-live="polite"></div>
           </div>
         </div>
+        <div class="card service-card" id="service-card">
+          <header class="card-header">
+            <div class="card-heading">
+              <span class="icon-tile" data-icon="wrench"></span>
+              <div><h2 data-i18n="service_title">{{ t('service_title') }}</h2><p data-i18n="service_hint">{{ t('service_hint') }}</p></div>
+            </div>
+          </header>
+          <div class="service-body" id="service-body" aria-live="polite"></div>
+        </div>
       </section>
 
       <section class="page" id="page-history" aria-labelledby="history-title" hidden>
@@ -274,6 +361,6 @@
       <datalist id="garage-model-options"></datalist>
       <footer class="footer"><span data-i18n="prototype">{{ t('prototype') }}</span><a href="#model" data-page="model"><span data-i18n="footer_data">{{ t('footer_data') }}</span></a></footer>
     </main>
-  </div>
+  <section class="print-report" id="print-report" aria-hidden="true"></section>
 </body>
 </html>

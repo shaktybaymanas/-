@@ -21,7 +21,14 @@ const icons = {
   upload: '<path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/>',
   download: '<path d="M12 4v12m-4-4 4 4 4-4M4 16v4h16v-4"/>',
   report: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',
-  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>'
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  light: '<path d="M12 4 21 19H3L12 4Z"/><path d="M12 10v4m0 3h.01"/>',
+  wrench: '<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 1-2-2Z"/><path d="M14.5 6.5 17 4"/>',
+  printer: '<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/>',
+  arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/>',
+  vin: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10v4m3-4v4m3-4v4m4-4v4"/>'
 };
 
 function element(tag, className, content) {
@@ -73,6 +80,48 @@ const text = {
   modeAudio: ['Загрузите WAV-файл, чтобы увидеть параметры сигнала.', 'Сигнал параметрлерін көру үшін WAV файлын жүктеңіз.'],
   modeFuel: ['Введите расход, чтобы сравнить показания.', 'Көрсеткіштерді салыстыру үшін отын шығынын енгізіңіз.'],
   modeTelemetry: ['Загрузите CSV, чтобы увидеть параметры поездки.', 'Сапар параметрлерін көру үшін CSV файлын жүктеңіз.'],
+  modeLights: ['Загрузите фото индикатора или выберите значок.', 'Индикатор фотосын жүктеңіз немесе белгішені таңдаңыз.'],
+  whyModel: ['Почему модель так решила', 'Модель неге осылай шешті'],
+  whyModelHint: ['Слова, которые сильнее всего повлияли на выбор категории (веса логистической регрессии).', 'Санатты таңдауға ең көп әсер еткен сөздер (логистикалық регрессия салмақтары).'],
+  confidence: ['Уверенность модели: {0}', 'Модель сенімділігі: {0}'],
+  confidenceHigh: ['высокая', 'жоғары'],
+  confidenceMedium: ['средняя', 'орташа'],
+  confidenceLow: ['низкая — уточните симптомы', 'төмен — белгілерді нақтылаңыз'],
+  repairHeading: ['Ориентировочная стоимость ремонта', 'Жөндеудің шамамен құны'],
+  repairCost: ['Стоимость', 'Құны'],
+  repairDays: ['Время в сервисе', 'Сервистегі уақыт'],
+  repairDrive: ['Можно ехать?', 'Жүруге бола ма?'],
+  driveNo: ['Нет, вызовите эвакуатор', 'Жоқ, эвакуатор шақырыңыз'],
+  driveShort: ['Недалеко, до сервиса', 'Сервиске дейін ғана'],
+  driveOk: ['Да, но запланируйте проверку', 'Иә, бірақ тексеруді жоспарлаңыз'],
+  daysUnit: [' дн.', ' күн'],
+  repairNote: ['Цены для Алматы и Астаны, запчасти и работа. Точная сумма зависит от модели и сервиса.', 'Алматы мен Астанадағы бағалар, бөлшектер мен жұмыс. Нақты сома модель мен сервиске байланысты.'],
+  repairPremium: ['Для премиальной марки цена увеличена.', 'Премиум марка үшін баға жоғарылатылды.'],
+  anomaliesFound: ['Isolation Forest нашёл необычные замеры: {0}', 'Isolation Forest әдеттен тыс өлшемдерді тапты: {0}'],
+  anomaliesNone: ['Isolation Forest не нашёл необычных замеров.', 'Isolation Forest әдеттен тыс өлшемдерді таппады.'],
+  anomaliesFew: ['Для поиска аномалий нужно не меньше 8 замеров.', 'Аномалияларды іздеу үшін кемінде 8 өлшем қажет.'],
+  anomalyRow: ['№{0}', '№{0}'],
+  modelCompare: ['Сравнение моделей (macro-F1 на валидации)', 'Модельдерді салыстыру (валидациядағы macro-F1)'],
+  modelPerClass: ['Качество по категориям (F1 на тесте)', 'Санаттар бойынша сапа (тесттегі F1)'],
+  modelConfusion: ['Матрица ошибок на тесте', 'Тесттегі қателер матрицасы'],
+  modelConfusionHint: ['Строки — правильная категория, столбцы — ответ модели. Тёмнее значит больше обращений.', 'Жолдар — дұрыс санат, бағандар — модель жауабы. Қою түс көп шағымды білдіреді.'],
+  modelTop3: ['Top-3 accuracy', 'Top-3 accuracy'],
+  modelBaseline: ['Базовая точность (самый частый класс)', 'Базалық дәлдік (ең жиі класс)'],
+  modelData: ['Данные', 'Деректер'],
+  modelDataText: ['{0} обращений владельцев в NHTSA за {1}. Выборки разделены по марке и модели, чтобы модель не запоминала конкретные машины.', 'NHTSA-ға {1} жылдары түскен иелердің {0} шағымы. Модель нақты көліктерді жаттап алмауы үшін жинақтар марка мен модель бойынша бөлінген.'],
+  modelLogReg: ['Logistic Regression', 'Logistic Regression'],
+  modelForest: ['Random Forest', 'Random Forest'],
+  modelRuKk: ['Проверка на русских и казахских фразах (top-1)', 'Орысша және қазақша тіркестердегі тексеру (top-1)'],
+  modelRuKkRu: ['Русский', 'Орысша'],
+  modelRuKkKk: ['Казахский', 'Қазақша'],
+  modelRuKkText: ['{0} фраз размечены вручную и не участвовали в обучении. Модель ответила на {1}, из них верно {2}. На остальные фразы не хватило слов в словаре перевода: это главный аргумент за мультиязычные эмбеддинги.', 'Қолмен белгіленген {0} тіркес оқытуға қатыспаған. Модель {1} тіркеске жауап берді, оның {2} дұрыс. Қалғандарына аударма сөздігіндегі сөздер жетпеді: бұл көптілді эмбеддингтерге басты дәлел.'],
+  modelPipeline: ['Как получается ответ', 'Жауап қалай шығады'],
+  modelStep1: ['Текст на русском или казахском переводится в английские признаки по словарю фраз.', 'Орысша немесе қазақша мәтін тіркестер сөздігі арқылы ағылшын белгілеріне аударылады.'],
+  modelStep2: ['TF-IDF превращает слова и пары слов в числа.', 'TF-IDF сөздер мен сөз жұптарын сандарға айналдырады.'],
+  modelStep3: ['Логистическая регрессия выдаёт вероятность для каждой из 7 категорий.', 'Логистикалық регрессия 7 санаттың әрқайсысына ықтималдық береді.'],
+  modelStep4: ['Локальная база симптомов уточняет причину, а 3D-модель подсвечивает зону.', 'Белгілердің жергілікті базасы себепті нақтылайды, ал 3D-модель аймақты белгілейді.'],
+  modelLimits: ['Ограничения', 'Шектеулер'],
+  modelLimitsText: ['Модель обучена на англоязычных жалобах из США. Сравнение с мультиязычными эмбеддингами (multilingual-e5, LaBSE) подготовлено в experiments/compare_embeddings.py, но не запускалось: нужен доступ к Hugging Face и исходным данным NHTSA.', 'Модель АҚШ-тағы ағылшын тіліндегі шағымдарға үйретілген. Көптілді эмбеддингтермен (multilingual-e5, LaBSE) салыстыру experiments/compare_embeddings.py ішінде дайындалған, бірақ іске қосылмаған: Hugging Face пен NHTSA бастапқы деректеріне қолжетімділік керек.'],
   check: ['Проверка', 'Тексеру'],
   checkpoints: ['Что проверить', 'Нені тексеру керек'],
   possibleCauses: ['Возможные причины', 'Ықтимал себептер'],
@@ -171,7 +220,7 @@ const kinds = {
   telemetry: 'kindTelemetry', prediction: 'pagePrediction', assistant: 'kindAssistant'
 };
 const modes = {
-  symptoms: 'modeSymptoms', dtc: 'modeDtc', audio: 'modeAudio', fuel: 'modeFuel', telemetry: 'modeTelemetry'
+  symptoms: 'modeSymptoms', dtc: 'modeDtc', audio: 'modeAudio', fuel: 'modeFuel', telemetry: 'modeTelemetry', lights: 'modeLights'
 };
 const root = document.documentElement;
 const languageSelect = document.getElementById('language-select');
@@ -185,7 +234,7 @@ const requestedLanguage = new URLSearchParams(location.search).get('lang');
 const uiText = JSON.parse(document.getElementById('ui-translations')?.textContent || '{}');
 const formExamples = JSON.parse(document.getElementById('form-examples').textContent);
 let language = [requestedLanguage, storedPreference(languageKey), root.lang].find(value => supportedLanguages.includes(value)) || 'ru';
-let theme = [storedPreference(themeKey), root.dataset.theme].find(value => supportedThemes.includes(value)) || 'dark';
+let theme = [storedPreference(themeKey), root.dataset.theme].find(value => supportedThemes.includes(value)) || 'light';
 const tabs = [...document.querySelectorAll('[data-mode]')];
 const results = new Map();
 const clarificationEdits = new Map();
@@ -227,7 +276,9 @@ function savePreference(key, value) {
 
 function t(key, argument) {
   const value = text[key]?.[language === 'kk' ? 1 : 0] || '';
-  return argument === undefined ? value : value.replace('{0}', argument);
+  if (argument === undefined) return value;
+  const values = Array.isArray(argument) ? argument : [argument];
+  return value.replace(/\{(\d)\}/g, (match, index) => values[index] ?? match);
 }
 
 function translateMarkup(scope = document) {
@@ -298,7 +349,7 @@ function recommendation(body, content) {
   body.append(root);
 }
 
-function plot(values, label, waveform = false) {
+function plot(values, label, waveform = false, highlights = []) {
   const data = values.filter(Number.isFinite);
   if (data.length < 2) return element('p', 'plot-label', t('needMeasurements'));
   const figure = element('div', '');
@@ -344,7 +395,53 @@ function plot(values, label, waveform = false) {
     }
   });
   ctx.stroke();
+  if (highlights.length && !waveform) {
+    ctx.fillStyle = colors.getPropertyValue('--danger').trim() || '#e5484d';
+    for (const index of highlights) {
+      if (!Number.isFinite(data[index])) continue;
+      const x = pad + index * (width - 2 * pad) / (data.length - 1);
+      const y = height - pad - (data[index] - low) / (high - low) * (height - 2 * pad);
+      ctx.beginPath();
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   return figure;
+}
+
+function explanation(body, result) {
+  if (result.confidence) {
+    const key = {high: 'confidenceHigh', medium: 'confidenceMedium', low: 'confidenceLow'}[result.confidence];
+    body.append(element('p', 'confidence confidence-' + result.confidence, t('confidence', t(key))));
+  }
+  if (!result.explanation?.length) return;
+  const section = element('section', 'explanation');
+  section.append(element('h4', '', t('whyModel')));
+  const chips = element('div', 'word-chips');
+  const strongest = result.explanation[0].weight || 1;
+  for (const item of result.explanation) {
+    const chip = element('span', 'word-chip', item.term);
+    chip.style.setProperty('--strength', Math.max(0.25, Math.min(1, item.weight / strongest)).toFixed(2));
+    chip.title = `${item.feature} · ${item.weight}`;
+    chips.append(chip);
+  }
+  section.append(chips, element('p', 'hint', t('whyModelHint')));
+  body.append(section);
+}
+
+function repairEstimate(body, estimate) {
+  if (!estimate) return;
+  const money = value => formats[language].number.format(value) + ' ₸';
+  const section = element('section', 'repair');
+  section.append(element('h4', '', t('repairHeading')));
+  const drive = {no: 'driveNo', short: 'driveShort', ok: 'driveOk'}[estimate.drive];
+  section.append(metrics([
+    [t('repairCost'), `${money(estimate.min_kzt)} – ${money(estimate.max_kzt)}`],
+    [t('repairDays'), estimate.days + t('daysUnit')],
+    [t('repairDrive'), t(drive)],
+  ]));
+  section.append(element('p', 'hint', t('repairNote') + (estimate.premium ? ' ' + t('repairPremium') : '')));
+  body.append(section);
 }
 
 function renderSources(body, sources) {
@@ -475,6 +572,7 @@ function selectHistoryGarage(id) {
 function renderGarage() {
   renderGarageActivePanel();
   renderGarageHistoryFilter();
+  window.dispatchEvent(new CustomEvent('acd:garage', {detail: {vehicles: [...garageVehicles.values()], activeId: activeGarageId, status: garageStatus}}));
   if (!garageList) return;
   if (!garageVehicles.size) {
     if (garageStatus === 'loading') showEmpty(garageList, t('garageLoading'), t('garageLoadingHint'), 'car');
@@ -819,7 +917,9 @@ function renderResult(container, kind, result, record) {
       if (candidate.checks?.length) section.append(list(candidate.checks));
       body.append(section);
     }
+    if (hasCategories) explanation(body, result);
     if (result.note && (hasCategories || !hasOtherResults)) body.append(element('p', '', result.note));
+    repairEstimate(body, result.repair);
     if (result.vehicle_note) body.append(element('p', '', result.vehicle_note));
     if (result.dtc) addDtc(body, result.dtc);
   } else if (kind === 'dtc') {
@@ -852,7 +952,12 @@ function renderResult(container, kind, result, record) {
         [t('measurements'), number(result.sample_count)], [t('temperature'), number(latest.coolant_c, ' °C')],
         [t('revolutions'), number(latest.rpm, t('rpm'))], [t('speed'), number(latest.speed_kmh, t('speedUnit'))]
       ]));
-      if (result.samples?.length) body.append(plot(result.samples.map(sample => sample.coolant_c), t('temperaturePlot')));
+      const anomalies = result.anomalies || {};
+      if (result.samples?.length) body.append(plot(result.samples.map(sample => sample.coolant_c), t('temperaturePlot'), false, anomalies.indices || []));
+      if (anomalies.status === 'ok') {
+        body.append(element('p', anomalies.indices.length ? 'anomaly-note' : 'hint', anomalies.indices.length ?
+          t('anomaliesFound', anomalies.indices.map(index => t('anomalyRow', index + 1)).join(', ')) : t('anomaliesNone')));
+      } else if (anomalies.status === 'insufficient') body.append(element('p', 'hint', t('anomaliesFew')));
       const link = element('a', 'source-link', t('evaluateTrend'));
       link.href = '#prediction';
       body.append(link);
@@ -869,6 +974,9 @@ function renderResult(container, kind, result, record) {
     renderSources(body, result.sources);
   }
   container.replaceChildren(body);
+  if (container.id === 'result-diagnosis' && (kind === 'diagnosis' || kind === 'dtc')) {
+    window.dispatchEvent(new CustomEvent('acd:diagnosis', {detail: {kind, result, record}}));
+  }
 }
 
 function selectMode(mode) {
@@ -929,6 +1037,10 @@ function resultForActiveVehicle(destination, saved) {
 function renderCurrentResults() {
   for (const [destination, [title, hint, iconName]] of Object.entries(outputPanels)) {
     const container = document.getElementById('result-' + destination);
+    if (destination === 'diagnosis' && activeMode === 'lights' && window.ACD?.renderLights) {
+      window.ACD.renderLights(container);
+      continue;
+    }
     const saved = results.get(destination === 'diagnosis' ? activeMode : destination);
     if (saved && resultForActiveVehicle(destination, saved)) renderResult(container, saved.kind, saved.result, saved.record);
     else if (destination === 'assistant' && assistantContext && pendingForms.has(assistantForm)) {
@@ -1127,6 +1239,98 @@ async function showHistory(requestId, historyPromise = api(historyEndpoint())) {
   }
 }
 
+function bars(rows, max = 1) {
+  const wrapper = element('div', 'bars');
+  for (const [label, value, highlight] of rows) {
+    const row = element('div', highlight ? 'bar-row is-highlight' : 'bar-row');
+    const track = element('span', 'bar-track');
+    const fill = element('span', 'bar-fill');
+    fill.style.width = Math.max(0, Math.min(100, value / max * 100)) + '%';
+    track.append(fill);
+    row.append(element('span', 'bar-label', label), track, element('span', 'bar-value', formats[language].metric.format(value)));
+    wrapper.append(row);
+  }
+  return wrapper;
+}
+
+function modelCharts(body, result) {
+  const classes = (result.classes || []).map(item => typeof item === 'string' ? {id: item, label: item} : item);
+  const extra = [];
+  if (Number.isFinite(result.top3_accuracy)) extra.push([t('modelTop3'), percent(result.top3_accuracy)]);
+  if (Number.isFinite(result.baseline_accuracy)) extra.push([t('modelBaseline'), percent(result.baseline_accuracy)]);
+  if (extra.length) body.append(metrics(extra));
+  const grid = element('div', 'model-grid');
+  const compare = result.validation_macro_f1 || {};
+  if (Object.keys(compare).length) {
+    const panel = element('section', 'model-panel');
+    const names = {logistic_regression: t('modelLogReg'), random_forest: t('modelForest')};
+    const best = Math.max(...Object.values(compare));
+    panel.append(element('h4', '', t('modelCompare')), bars(Object.entries(compare).map(([key, value]) => [names[key] || key, value, value === best])));
+    grid.append(panel);
+  }
+  const perClass = result.test_per_class || {};
+  if (classes.some(item => perClass[item.id])) {
+    const panel = element('section', 'model-panel');
+    const rows = classes.filter(item => perClass[item.id]).map(item => [item.label, perClass[item.id]['f1-score'], false]);
+    rows.sort((a, b) => b[1] - a[1]);
+    panel.append(element('h4', '', t('modelPerClass')), bars(rows));
+    grid.append(panel);
+  }
+  const ruKk = result.ru_kk_eval;
+  if (ruKk?.ru && ruKk?.kk) {
+    const panel = element('section', 'model-panel');
+    const rows = [[t('modelRuKkRu'), ruKk.ru.accuracy, false], [t('modelRuKkKk'), ruKk.kk.accuracy, false]];
+    const total = ruKk.ru.total + ruKk.kk.total;
+    const answered = ruKk.ru.answered + ruKk.kk.answered;
+    panel.append(element('h4', '', t('modelRuKk')), bars(rows), element('p', 'hint', t('modelRuKkText', [number(total), number(answered), number(ruKk.ru.top1 + ruKk.kk.top1)])));
+    grid.append(panel);
+  }
+  if (grid.children.length) body.append(grid);
+  const matrix = result.confusion_matrix;
+  if (matrix?.length && matrix.length === classes.length) {
+    const panel = element('section', 'model-panel confusion');
+    panel.append(element('h4', '', t('modelConfusion')), element('p', '', t('modelConfusionHint')));
+    const scroller = element('div', 'confusion-scroll');
+    const table = element('table', 'confusion-table');
+    const head = table.createTHead().insertRow();
+    head.append(element('th', '', ''));
+    classes.forEach((item, index) => {
+      const cell = element('th', '', String(index + 1));
+      cell.title = item.label;
+      cell.scope = 'col';
+      head.append(cell);
+    });
+    const tbody = table.createTBody();
+    matrix.forEach((row, rowIndex) => {
+      const total = row.reduce((sum, value) => sum + value, 0) || 1;
+      const tr = tbody.insertRow();
+      const header = element('th', '', `${rowIndex + 1}. ${classes[rowIndex].label}`);
+      header.scope = 'row';
+      tr.append(header);
+      row.forEach((value, columnIndex) => {
+        const share = value / total;
+        const cell = element('td', rowIndex === columnIndex ? 'is-diagonal' : '', number(value));
+        cell.style.setProperty('--share', String(Math.round(Math.sqrt(share) * 100)));
+        if (share > 0.45) cell.classList.add('is-dark');
+        cell.title = `${classes[rowIndex].label} → ${classes[columnIndex].label}: ${number(value)}`;
+        tr.append(cell);
+      });
+    });
+    scroller.append(table);
+    panel.append(scroller);
+    body.append(panel);
+  }
+  const data = element('section', 'model-panel');
+  data.append(element('h4', '', t('modelData')));
+  const total = (result.train_size || 0) + (result.validation_size || 0) + (result.test_size || 0);
+  if (total) data.append(element('p', '', t('modelDataText', [number(total), result.data_period || '—'])));
+  data.append(element('h4', '', t('modelPipeline')));
+  const steps = element('ol', 'model-steps');
+  for (const key of ['modelStep1', 'modelStep2', 'modelStep3', 'modelStep4']) steps.append(element('li', '', t(key)));
+  data.append(steps, element('h4', '', t('modelLimits')), element('p', '', t('modelLimitsText')));
+  body.append(data);
+}
+
 async function showModel(requestId) {
   const root = document.getElementById('model-content');
   showEmpty(root, t('modelLoading'), t('modelLoadingHint'), 'layers');
@@ -1143,7 +1347,8 @@ async function showModel(requestId) {
         [t('testReports'), number(result.test_size)], [t('trainingReports'), number(result.train_size)]
       ]));
       body.append(element('p', '', t('modelDetails')), element('p', '', t('modelLanguage')));
-      if (result.classes?.length) {
+      modelCharts(body, result);
+      if (result.classes?.length && !result.confusion_matrix?.length) {
         body.append(element('h4', '', t('modelCategories')));
         body.append(list(result.classes.map(item => typeof item === 'string' ? item : item.label || item.id)));
       }
@@ -1243,6 +1448,7 @@ function applyLanguage() {
   showCatalogStats();
   renderGarage();
   for (const button of document.querySelectorAll('[data-processing]')) button.textContent = t('processing');
+  window.dispatchEvent(new CustomEvent('acd:language', {detail: {language}}));
 }
 
 themeSelect?.addEventListener('change', () => {
@@ -1251,6 +1457,7 @@ themeSelect?.addEventListener('change', () => {
   savePreference(themeKey, theme);
   applyTheme();
   renderCurrentResults();
+  window.dispatchEvent(new CustomEvent('acd:theme', {detail: {theme}}));
 });
 
 languageSelect?.addEventListener('change', () => {
@@ -1278,6 +1485,24 @@ for (const name of vehicleFields) {
   field?.addEventListener('input', syncManualVehicle);
   field?.addEventListener('change', syncManualVehicle);
 }
+function askAssistant(question, record, result) {
+  if (record?.id && result) assistantContext = diagnosisContext(record, result);
+  results.delete('assistant');
+  renderAssistantContext();
+  if (location.hash !== '#assistant') {
+    location.hash = 'assistant';
+    openPage(false);
+  }
+  const issue = assistantForm.elements.namedItem('issue');
+  issue.value = question;
+  assistantForm.requestSubmit();
+}
+
+window.ACD = Object.assign(window.ACD || {}, {
+  language: () => language, t, icon, element, selectMode, renderCurrentResults, showEmpty, number, percent,
+  askAssistant, activeMode: () => activeMode,
+  garage: () => ({vehicles: [...garageVehicles.values()], activeId: activeGarageId, status: garageStatus})
+});
 applyTheme();
 applyLanguage();
 selectMode(activeMode);

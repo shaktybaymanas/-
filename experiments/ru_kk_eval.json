@@ -1,0 +1,215 @@
+{
+  "note": "Небольшой вручную размеченный набор фраз для проверки русского и казахского ввода. Не использовался при обучении.",
+  "items": [
+    {
+      "language": "ru",
+      "label": "brakes",
+      "text": "скрипят тормоза при остановке"
+    },
+    {
+      "language": "ru",
+      "label": "brakes",
+      "text": "педаль тормоза проваливается в пол"
+    },
+    {
+      "language": "ru",
+      "label": "brakes",
+      "text": "при торможении машину уводит в сторону"
+    },
+    {
+      "language": "kk",
+      "label": "brakes",
+      "text": "тежегіш басқанда шиқылдайды"
+    },
+    {
+      "language": "kk",
+      "label": "brakes",
+      "text": "тежегіш педалі еденге дейін түсіп кетеді"
+    },
+    {
+      "language": "kk",
+      "label": "brakes",
+      "text": "тежегенде көлік бір жаққа тартады"
+    },
+    {
+      "language": "ru",
+      "label": "electrical",
+      "text": "не заводится, стартер не крутит, аккумулятор садится за ночь"
+    },
+    {
+      "language": "ru",
+      "label": "electrical",
+      "text": "не работают фары и магнитола"
+    },
+    {
+      "language": "ru",
+      "label": "electrical",
+      "text": "горит значок аккумулятора, генератор не заряжает"
+    },
+    {
+      "language": "kk",
+      "label": "electrical",
+      "text": "көлік от алмайды, аккумулятор түнде отырып қалады"
+    },
+    {
+      "language": "kk",
+      "label": "electrical",
+      "text": "шамдар мен магнитола жұмыс істемейді"
+    },
+    {
+      "language": "kk",
+      "label": "electrical",
+      "text": "аккумулятор белгісі жанып тұр, генератор зарядтамайды"
+    },
+    {
+      "language": "ru",
+      "label": "engine",
+      "text": "двигатель троит и глохнет на холостых"
+    },
+    {
+      "language": "ru",
+      "label": "engine",
+      "text": "стук в моторе при прогреве, большой расход масла"
+    },
+    {
+      "language": "ru",
+      "label": "engine",
+      "text": "перегревается двигатель, температура в красной зоне"
+    },
+    {
+      "language": "kk",
+      "label": "engine",
+      "text": "қозғалтқыш бос жүрісте дірілдеп сөніп қалады"
+    },
+    {
+      "language": "kk",
+      "label": "engine",
+      "text": "қозғалтқышта тықылдаған дыбыс бар, май көп кетеді"
+    },
+    {
+      "language": "kk",
+      "label": "engine",
+      "text": "қозғалтқыш қызып кетеді"
+    },
+    {
+      "language": "ru",
+      "label": "fuel",
+      "text": "пахнет бензином в салоне"
+    },
+    {
+      "language": "ru",
+      "label": "fuel",
+      "text": "не качает бензонасос, машина глохнет на ходу"
+    },
+    {
+      "language": "ru",
+      "label": "fuel",
+      "text": "течёт топливо из-под бака"
+    },
+    {
+      "language": "kk",
+      "label": "fuel",
+      "text": "салонда бензин иісі шығады"
+    },
+    {
+      "language": "kk",
+      "label": "fuel",
+      "text": "бензин сорғысы жұмыс істемейді, жүріп келе жатып сөніп қалады"
+    },
+    {
+      "language": "kk",
+      "label": "fuel",
+      "text": "бактан отын ағып жатыр"
+    },
+    {
+      "language": "ru",
+      "label": "powertrain",
+      "text": "коробка пинается при переключении передач"
+    },
+    {
+      "language": "ru",
+      "label": "powertrain",
+      "text": "автомат буксует, обороты растут, а машина не едет"
+    },
+    {
+      "language": "ru",
+      "label": "powertrain",
+      "text": "не включается задняя передача"
+    },
+    {
+      "language": "kk",
+      "label": "powertrain",
+      "text": "беріліс ауыстырғанда қорап серпеді"
+    },
+    {
+      "language": "kk",
+      "label": "powertrain",
+      "text": "автомат қорап тайғанақтайды, айналым өседі бірақ көлік жүрмейді"
+    },
+    {
+      "language": "kk",
+      "label": "powertrain",
+      "text": "артқы беріліс қосылмайды"
+    },
+    {
+      "language": "ru",
+      "label": "steering",
+      "text": "руль тяжело крутится, гидроусилитель гудит"
+    },
+    {
+      "language": "ru",
+      "label": "steering",
+      "text": "люфт руля, стук в рулевой рейке"
+    },
+    {
+      "language": "ru",
+      "label": "steering",
+      "text": "руль не возвращается после поворота"
+    },
+    {
+      "language": "kk",
+      "label": "steering",
+      "text": "руль ауыр бұрылады, гидрокүшейткіш гуілдейді"
+    },
+    {
+      "language": "kk",
+      "label": "steering",
+      "text": "рульде саңылау бар, рейкада тықылдайды"
+    },
+    {
+      "language": "kk",
+      "label": "steering",
+      "text": "бұрылыстан кейін руль орнына қайтпайды"
+    },
+    {
+      "language": "ru",
+      "label": "suspension",
+      "text": "стук в подвеске на кочках"
+    },
+    {
+      "language": "ru",
+      "label": "suspension",
+      "text": "машина раскачивается, амортизаторы потекли"
+    },
+    {
+      "language": "ru",
+      "label": "suspension",
+      "text": "гул от колеса и вибрация на скорости"
+    },
+    {
+      "language": "kk",
+      "label": "suspension",
+      "text": "шұңқырларда аспа тықылдайды"
+    },
+    {
+      "language": "kk",
+      "label": "suspension",
+      "text": "амортизаторлар ағып кетті, көлік тербеледі"
+    },
+    {
+      "language": "kk",
+      "label": "suspension",
+      "text": "жылдамдықта дөңгелектен гуіл шығады"
+    }
+  ]
+}

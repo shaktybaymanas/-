@@ -330,6 +330,84 @@ def analyze_telemetry(csv_text_or_bytes):
         "recommendation": "Сверяйте показания в сопоставимых условиях и учитывайте предупреждения на приборной панели.",
         "sample_count": len(samples), "duration_seconds": round((stamps[-1] - stamps[0]).total_seconds(), 2),
         "samples": samples, "latest": samples[-1], "prediction": predict_telemetry(samples),
+        "anomalies": telemetry_anomalies(samples),
+    }
+
+
+def _average_path(n):
+    if n <= 1:
+        return 0.0
+    if n == 2:
+        return 1.0
+    return 2.0 * (np.log(n - 1) + 0.5772156649) - 2.0 * (n - 1) / n
+
+
+def _build_tree(data, rng, depth, limit, nodes):
+    index = len(nodes)
+    nodes.append(None)
+    spans = data.max(axis=0) - data.min(axis=0) if len(data) else np.zeros(1)
+    usable = np.flatnonzero(spans > 1e-12)
+    if depth >= limit or len(data) <= 1 or usable.size == 0:
+        nodes[index] = (-1, 0.0, -1, -1, len(data))
+        return index
+    feature = int(rng.choice(usable))
+    split = float(rng.uniform(data[:, feature].min(), data[:, feature].max()))
+    side = data[:, feature] < split
+    left = _build_tree(data[side], rng, depth + 1, limit, nodes)
+    right = _build_tree(data[~side], rng, depth + 1, limit, nodes)
+    nodes[index] = (feature, split, left, right, len(data))
+    return index
+
+
+def _path_lengths(matrix, nodes):
+    table = np.array(nodes, dtype=float)
+    position = np.zeros(len(matrix), dtype=int)
+    depth = np.zeros(len(matrix))
+    rows = np.arange(len(matrix))
+    while True:
+        feature = table[position, 0].astype(int)
+        active = feature >= 0
+        if not active.any():
+            break
+        values = matrix[rows[active], feature[active]]
+        go_left = values < table[position[active], 1]
+        position[active] = np.where(go_left, table[position[active], 2], table[position[active], 3]).astype(int)
+        depth[active] += 1
+    sizes = table[position, 4]
+    return depth + np.array([_average_path(int(size)) for size in sizes])
+
+
+def isolation_scores(matrix, trees=100, seed=42):
+    """Isolation Forest (Liu et al., 2008) anomaly scores in [0, 1]; higher is more unusual."""
+    matrix = np.asarray(matrix, dtype=float)
+    count = len(matrix)
+    sample_size = min(256, count)
+    limit = int(np.ceil(np.log2(max(sample_size, 2))))
+    rng = np.random.default_rng(seed)
+    depths = np.zeros(count)
+    for _ in range(trees):
+        nodes = []
+        _build_tree(matrix[rng.choice(count, size=sample_size, replace=False)], rng, 0, limit, nodes)
+        depths += _path_lengths(matrix, nodes)
+    depths /= trees
+    return 2.0 ** (-depths / _average_path(sample_size))
+
+
+def telemetry_anomalies(samples, threshold=0.6, share=0.1):
+    """Flag unusual combinations of RPM, coolant temperature, speed and temperature change."""
+    if len(samples) < 8:
+        return {"status": "insufficient", "method": "Isolation Forest", "indices": [], "scores": []}
+    columns = np.array([[point["rpm"], point["coolant_c"], point["speed_kmh"]] for point in samples], dtype=float)
+    change = np.gradient(columns[:, 1])
+    matrix = np.column_stack([columns, change])
+    spread = matrix.std(axis=0)
+    spread[spread < 1e-9] = 1.0
+    scores = isolation_scores((matrix - matrix.mean(axis=0)) / spread)
+    limit = max(1, int(np.ceil(len(samples) * share)))
+    ranked = [int(index) for index in np.argsort(-scores) if scores[index] >= threshold][:limit]
+    return {
+        "status": "ok", "method": "Isolation Forest", "threshold": threshold,
+        "indices": sorted(ranked), "scores": [round(float(value), 3) for value in scores],
     }
 
 
