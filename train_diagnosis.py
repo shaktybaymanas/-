@@ -20,6 +20,7 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 from threadpoolctl import threadpool_limits
 
 from diagnosis import CLASSES, DATA_DIRECTORY, SOURCE_NAME, SOURCE_URL, WORDS, _scores, clean_english
+from eda import DATA_PERIOD, METRICS_PATH, REPORT_PATH, matches_model, summarize_dataset, write_dataset_report
 
 
 ARCHIVE_URL = "https://static.nhtsa.gov/odi/ffdd/cmpl/COMPLAINTS_RECEIVED_2020-2024.zip"
@@ -69,6 +70,11 @@ def complaint_rows(archive_path):
 
 
 def collect_examples(archive_path):
+    selected, _ = collect_examples_with_counts(archive_path)
+    return selected
+
+
+def collect_examples_with_counts(archive_path):
     reports = {}
     excluded = set()
     for odi, make, model, category, description in complaint_rows(archive_path):
@@ -112,7 +118,7 @@ def collect_examples(archive_path):
         ]
     group_sets = [{row[2] for row in rows} for rows in selected.values()]
     assert sum(map(len, group_sets)) == len(set.union(*group_sets)), "Vehicle group overlap"
-    return selected
+    return selected, {key: len(rows) for key, rows in samples.items()}
 
 
 def rounded(values):
@@ -137,10 +143,14 @@ def write_model(vectorizer, learner, reference_rows, expected):
     (DATA_DIRECTORY / "symptom_model.json.gz").write_bytes(gzip.compress(encoded, mtime=0))
 
 
-def train(archive_path, skip_forest):
+def archive_digest(archive_path):
     with archive_path.open("rb") as handle:
-        archive_hash = hashlib.file_digest(handle, "sha256").hexdigest()
-    samples = collect_examples(archive_path)
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def train(archive_path, skip_forest):
+    archive_hash = archive_digest(archive_path)
+    samples, before_caps = collect_examples_with_counts(archive_path)
     for split, rows in samples.items():
         print(f"{split} {len(rows)} {dict(Counter(row[1] for row in rows))}", flush=True)
         if {row[1] for row in rows} != set(CLASSES):
@@ -187,7 +197,7 @@ def train(archive_path, skip_forest):
         "archive_url": ARCHIVE_URL,
         "archive_sha256": archive_hash,
         "data_dictionary_url": DICTIONARY_URL,
-        "data_period": "2020–2024",
+        "data_period": DATA_PERIOD,
         "language": "en",
         "target": "Категория компонента из жалобы владельца",
         "classes": [{"id": label, "label": CLASSES[label]["label"]} for label in labels],
@@ -206,16 +216,35 @@ def train(archive_path, skip_forest):
         "random_seed": SEED,
         "note": "Английские жалобы владельцев в США. Выборки разделены по марке и модели автомобиля. Качество на русских описаниях и Haval отдельно не измерялось.",
     }
-    (DATA_DIRECTORY / "model_metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False) + "\n",
-                                                        encoding="utf-8")
+    METRICS_PATH.write_text(json.dumps(metrics, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_dataset_report(summarize_dataset(samples, archive_hash, before_caps))
     print(f"Test accuracy {metrics['accuracy']}, Macro F1 {metrics['macro_f1']}, Top-3 {metrics['top3_accuracy']}")
+
+
+def export_existing_model_eda(archive_path):
+    if not archive_path.is_file():
+        raise SystemExit(f"The original training archive is required: {archive_path}")
+    metrics = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+    archive_hash = archive_digest(archive_path)
+    if archive_hash != metrics.get("archive_sha256"):
+        raise SystemExit("The archive SHA-256 does not match the trained model metrics.")
+    samples, before_caps = collect_examples_with_counts(archive_path)
+    report = summarize_dataset(samples, archive_hash, before_caps)
+    if not matches_model(report, metrics):
+        raise SystemExit("The reconstructed split sizes do not match the trained model metrics.")
+    write_dataset_report(report)
+    print(f"EDA: {report['total']:,} selected complaints written to {REPORT_PATH}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, default=Path("nhtsa-2020-2024.zip"))
     parser.add_argument("--skip-forest", action="store_true", help="Skip the validation-only Random Forest benchmark")
+    parser.add_argument("--eda-only", action="store_true", help="Export EDA for the existing model without refitting")
     args = parser.parse_args()
+    if args.eda_only:
+        export_existing_model_eda(args.archive)
+        return
     if not args.archive.is_file():
         args.archive.parent.mkdir(parents=True, exist_ok=True)
         partial = args.archive.with_suffix(args.archive.suffix + ".part")

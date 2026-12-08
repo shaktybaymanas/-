@@ -15,12 +15,18 @@ def initialize(connection: sqlite3.Connection) -> None:
                 id INTEGER PRIMARY KEY,
                 name TEXT NOT NULL DEFAULT '',
                 vehicle_key TEXT NOT NULL,
-                vehicle_json TEXT NOT NULL
+                vehicle_json TEXT NOT NULL,
+                archived INTEGER NOT NULL DEFAULT 0
             )
         """)
+        garage_columns = {column[1] for column in connection.execute("PRAGMA table_info(garage)")}
+        if "archived" not in garage_columns:
+            connection.execute("ALTER TABLE garage ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
         history_columns = {column[1] for column in connection.execute("PRAGMA table_info(history)")}
         if "garage_id" not in history_columns:
             connection.execute("ALTER TABLE history ADD COLUMN garage_id INTEGER REFERENCES garage(id)")
+        if "outcome_json" not in history_columns:
+            connection.execute("ALTER TABLE history ADD COLUMN outcome_json TEXT")
         connection.execute("CREATE INDEX IF NOT EXISTS garage_vehicle_lookup ON garage (vehicle_key)")
         connection.execute("CREATE INDEX IF NOT EXISTS history_garage_lookup ON history (garage_id, kind, id)")
         connection.execute("""
@@ -30,19 +36,26 @@ def initialize(connection: sqlite3.Connection) -> None:
 
 
 def _vehicle(row: sqlite3.Row) -> dict:
-    return {
+    profile = {
         "id": row["id"],
         "name": row["name"],
         "vehicle": json.loads(row["vehicle_json"]),
     }
+    if row["archived"]:
+        profile["archived"] = True
+    return profile
 
 
-def all_vehicles(connection: sqlite3.Connection) -> list[dict]:
-    return [_vehicle(row) for row in connection.execute("SELECT id, name, vehicle_json FROM garage ORDER BY id")]
+def all_vehicles(connection: sqlite3.Connection, *, archived: bool = False) -> list[dict]:
+    return [_vehicle(row) for row in connection.execute(
+        "SELECT id, name, vehicle_json, archived FROM garage WHERE archived = ? ORDER BY id", (archived,),
+    )]
 
 
 def get_vehicle(connection: sqlite3.Connection, garage_id: int) -> dict | None:
-    row = connection.execute("SELECT id, name, vehicle_json FROM garage WHERE id = ?", (garage_id,)).fetchone()
+    row = connection.execute(
+        "SELECT id, name, vehicle_json, archived FROM garage WHERE id = ?", (garage_id,),
+    ).fetchone()
     return _vehicle(row) if row is not None else None
 
 
@@ -52,6 +65,25 @@ def add_vehicle(connection: sqlite3.Connection, name: str, vehicle_key: str, veh
         (name, vehicle_key, json.dumps(vehicle, ensure_ascii=False, allow_nan=False)),
     )
     return {"id": cursor.lastrowid, "name": name, "vehicle": dict(vehicle)}
+
+
+def update_vehicle(connection: sqlite3.Connection, garage_id: int, name: str, vehicle_key: str, vehicle: dict) -> dict:
+    old_key = connection.execute("SELECT vehicle_key FROM garage WHERE id = ?", (garage_id,)).fetchone()[0]
+    if old_key != vehicle_key:
+        # Retain a unique legacy match before changing the vehicle descriptor.
+        condition, values = history_filter(garage_id, old_key)
+        connection.execute(
+            "UPDATE history SET garage_id = ? WHERE history.garage_id IS NULL AND " + condition,
+            [garage_id, *values],
+        )
+    connection.execute("UPDATE garage SET name = ?, vehicle_key = ?, vehicle_json = ? WHERE id = ?",
+                       (name, vehicle_key, json.dumps(vehicle, ensure_ascii=False, allow_nan=False), garage_id))
+    return get_vehicle(connection, garage_id)
+
+
+def archive_vehicle(connection: sqlite3.Connection, garage_id: int, archived: bool) -> dict:
+    connection.execute("UPDATE garage SET archived = ? WHERE id = ?", (archived, garage_id))
+    return get_vehicle(connection, garage_id)
 
 
 def history_filter(garage_id: int, vehicle_key: str) -> tuple[str, list]:

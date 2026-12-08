@@ -98,6 +98,12 @@ class FakeLibrary(BaseHTTPRequestHandler):
                           "application/json")
         elif url.path == "/signed/model.glb":
             self.send(SEDAN, "model/gltf-binary")
+        elif url.path == "/v3/models/d5ca29a5d2f341b691118ffb5560b19b":
+            details = result(url.path.rsplit("/", 1)[-1], "BMW M5 F10")
+            details["isDownloadable"] = True
+            details["license"]["slug"] = "by"
+            details["license"]["url"] = "http://creativecommons.org/licenses/by/4.0/"
+            self.send(json.dumps(details).encode(), "application/json")
         elif url.path == "/v3/search":
             query = parse_qs(url.query)["q"][0]
             FakeLibrary.searches.append(query)
@@ -140,6 +146,9 @@ class ModelLibraryTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.cache = Path(self.temp.name) / "instance"
         self.models = Path(self.temp.name) / "auto"
+        local_models = mock.patch.object(car3d, "MODELS_DIRECTORY", Path(self.temp.name))
+        local_models.start()
+        self.addCleanup(local_models.stop)
 
     def tearDown(self):
         self.temp.cleanup()
@@ -178,12 +187,24 @@ class ModelLibraryTest(unittest.TestCase):
         self.assertTrue(model_library.set_flip("bmw_f10", True, self.models)["flip"])
         self.assertTrue(model_library.stored("bmw_f10", self.models)["flip"])
 
+    def test_optional_pinned_model_uses_exact_sketchfab_id(self):
+        uid = "d5ca29a5d2f341b691118ffb5560b19b"
+        want = {**car3d.library_request("bmw f10"), "sketchfab": {"uid": uid}}
+        with self.assertRaises(model_library.LibraryError) as error:
+            model_library.fetch(want, self.cache, directory=self.models)
+        self.assertEqual(error.exception.code, "sketchfab_auth")
+        model_library.set_token("1" * 32, self.cache)
+        saved = model_library.fetch(want, self.cache, directory=self.models)
+        self.assertEqual(model_library.read_meta(want["key"], self.models)["uid"], uid)
+        self.assertEqual(saved["credit"]["license_url"], "https://creativecommons.org/licenses/by/4.0/")
+        self.assertTrue(model_library.is_glb(self.models / f'{want["key"]}.glb'))
+
     def test_not_found_is_remembered(self):
-        want = car3d.library_request("lada granta")
+        want = car3d.library_request("BMW Z8")
         with self.assertRaises(model_library.LibraryError) as caught:
             model_library.fetch(want, self.cache, directory=self.models)
         self.assertEqual(caught.exception.code, "not_found")
-        self.assertEqual(model_library.library_state("lada_granta", self.models)["status"], "not_found")
+        self.assertEqual(model_library.library_state("q_bmw_z8", self.models)["status"], "not_found")
 
     def test_offline_is_reported(self):
         want = car3d.library_request("bmw f10")
@@ -202,21 +223,48 @@ class ModelLibraryTest(unittest.TestCase):
         self.assertIsNone(scored("BMW F10 wheel"))
         self.assertIsNone(scored("BMW 530d F10", faceCount=2))
         self.assertIsNone(scored("BMW 5 series F10 1998"))
-        self.assertIsNotNone(model_library.score(model_library.candidate_from_result(
-            result(UIDS["good"], "Xtrail2016")), car3d.library_request("nissan x-trail")))
+        self.assertIsNone(scored("BMW 5 Series F10 2019"))
+        self.assertIsNone(scored("BMW 5 Series G30"))
+        self.assertIsNone(scored("BMW 5 Series G60"))
+        self.assertIsNotNone(scored("BMW M5 F10 2014"))
         self.assertIsNone(scored("BMW M5 F90 2018"))
         self.assertIsNone(scored("Lego BMW F10"))
         self.assertGreater(scored("BMW M5 F10"), scored("BMW M5 F10 drift"))
         self.assertGreater(scored("BMW M5 F10"), scored("BMW M5 F10", faceCount=5000))
-        k5 = car3d.library_request("kia k5")
-        self.assertIsNone(model_library.score(model_library.candidate_from_result(result(UIDS["good"], "K5 robot")), k5))
+        x6 = car3d.library_request("BMW X6")
+        self.assertIsNone(model_library.score(model_library.candidate_from_result(result(UIDS["good"], "X6 robot")), x6))
+        w213 = car3d.library_request("Mercedes E-Class W213")
+        w214 = model_library.candidate_from_result(result(UIDS["good"], "Mercedes E-Class W214"))
+        self.assertIsNone(model_library.score(w214, w213))
 
     def test_free_text_cars_and_vague_queries(self):
-        want = car3d.library_request("Nissan Juke 2015")
-        self.assertEqual(want["key"], "q_nissan_juke")
-        self.assertEqual(want["years"], [2012, 2018])
+        want = car3d.library_request("BMW Z8 2002")
+        self.assertEqual(want["key"], "q_bmw_z8_2002")
+        self.assertEqual(want["years"], [1999, 2005])
+        self.assertEqual(want["queries"][0], "BMW z8 2002")
+        structured = car3d.resolve(make="BMW", model="Z8", year=2002)
+        self.assertEqual(structured["library"]["key"], want["key"])
+        self.assertNotEqual(car3d.library_request("BMW Z8 2000")["key"], want["key"])
         self.assertIsNone(car3d.library_request("BMW"))
         self.assertIsNone(car3d.library_request("машина"))
+
+    def test_catalog_search_normalizes_punctuation_and_generation_codes(self):
+        for query, model_id in (
+            ("BMW F 10 2014", "bmw_f10"),
+            ("Mercedes E–Class W212 2014", "mercedes_w212"),
+            ("BMW X5 G05 2020", "bmw_x5_g05"),
+            ("Mercedes E63 2014", "mercedes_w212"),
+        ):
+            with self.subTest(query=query):
+                self.assertEqual(car3d.resolve(query)["id"], model_id)
+
+    def test_conflicting_car_details_do_not_select_an_unrelated_mesh(self):
+        for query in ("BMW 5 Series F10 2024", "BMW M5 F90 2015", "BMW X5 F10", "Mercedes-Benz E-Class W212 2021"):
+            with self.subTest(query=query):
+                selected = car3d.resolve(query)
+                self.assertFalse(selected["exact"])
+                self.assertIsNone(selected["glb"])
+                self.assertIsNone(car3d.library_request(query))
 
     def test_api_flow(self):
         import app as app_module

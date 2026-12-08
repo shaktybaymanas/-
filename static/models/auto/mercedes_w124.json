@@ -1,0 +1,75 @@
+{
+  "status": "ok",
+  "uid": "4b468dbe4b6d4ca994bc7066b90781e2",
+  "title": "Mercedes-Benz E-class W124 (unfinished)",
+  "author": "OverLord",
+  "author_url": "https://sketchfab.com/San.Dro",
+  "license": "CC Attribution",
+  "license_url": "",
+  "url": "https://sketchfab.com/3d-models/none-4b468dbe4b6d4ca994bc7066b90781e2",
+  "faces": 51304,
+  "size": 10598044,
+  "source": "Objaverse 1.0 (allenai/objaverse)",
+  "downloaded": 1796762772.0944514,
+  "choice": 0,
+  "candidates": [
+    {
+      "uid": "4b468dbe4b6d4ca994bc7066b90781e2",
+      "name": "Mercedes-Benz E-class W124 (unfinished)",
+      "author": "OverLord",
+      "author_url": "https://sketchfab.com/San.Dro",
+      "license": "CC Attribution",
+      "license_url": "",
+      "url": "https://sketchfab.com/3d-models/none-4b468dbe4b6d4ca994bc7066b90781e2",
+      "faces": 51304,
+      "size": 29668144,
+      "likes": 66,
+      "categories": [
+        "cars-vehicles"
+      ],
+      "score": 94.82,
+      "path": "glbs/000-114/4b468dbe4b6d4ca994bc7066b90781e2.glb"
+    },
+    {
+      "uid": "54a881bc475f4aa089974a22e018c1d8",
+      "name": "Mercedes w124 300ce",
+      "author": "timmiethizz",
+      "author_url": "https://sketchfab.com/timmiethizz",
+      "license": "CC Attribution",
+      "license_url": "",
+      "url": "https://sketchfab.com/3d-models/none-54a881bc475f4aa089974a22e018c1d8",
+      "faces": 27806,
+      "size": 1179908,
+      "likes": 12,
+      "categories": [
+        "cars-vehicles"
+      ],
+      "score": 72.26,
+      "path": "glbs/000-141/54a881bc475f4aa089974a22e018c1d8.glb"
+    },
+    {
+      "uid": "479ad4dda22b40e4a40b3814b155f55b",
+      "name": "Mercedes Benz W124-E-Restomod",
+      "author": "randomscribbles.45",
+      "author_url": "https://sketchfab.com/randomscribbles.45",
+      "license": "CC Attribution",
+      "license_url": "",
+      "url": "https://sketchfab.com/3d-models/none-479ad4dda22b40e4a40b3814b155f55b",
+      "faces": 1216465,
+      "size": 54718432,
+      "likes": 5,
+      "categories": [
+        "cars-vehicles",
+        "electronics-gadgets"
+      ],
+      "score": 66.17,
+      "path": "glbs/000-003/479ad4dda22b40e4a40b3814b155f55b.glb"
+    }
+  ],
+  "flip": false,
+  "queries": [
+    "mercedes w124",
+    "mercedes benz w124",
+    "mercedes 500e"
+  ]
+}

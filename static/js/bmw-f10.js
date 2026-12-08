@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildWheel, materials } from './car-body.js';
+import { buildWheel, materials } from './car-body.js?v=2';
 
 // The Objaverse copy of United Project's F10 has a single wheel and uncolored materials.
 const SOURCE_ID = '6c4022a7eadc46de823a3b4f77a23226';
@@ -21,7 +21,8 @@ const trim = [0x252a31, 0.15, 0.54];
 const originalWheel = new Set([TIRE, 'disk', 'wheel']);
 
 export function restoreBmwF10(gltf, shape, color) {
-  if (!gltf.asset?.extras?.source?.endsWith(SOURCE_ID)) return false;
+  const source = gltf.asset?.extras?.source;
+  if (typeof source !== 'string' || !source.endsWith(SOURCE_ID)) return false;
 
   const meshes = [];
   gltf.scene.traverse(mesh => { if (mesh.isMesh) meshes.push(mesh); });

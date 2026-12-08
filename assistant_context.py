@@ -92,7 +92,7 @@ def explain_diagnosis(issue: str, record: dict, language: str) -> dict | None:
         return None
 
     saved = record.get("result") or {}
-    dtc = saved.get("dtc") or {}
+    dtc = saved if record.get("kind") == "dtc" else saved.get("dtc") or {}
     code = dtc.get("code", "")
     requested_codes = set(DTC_PATTERN.findall(query.upper().translate(DTC_TRANSLITERATION)))
     if requested_codes and requested_codes != {code}:

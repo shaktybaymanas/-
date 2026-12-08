@@ -31,15 +31,26 @@ def initialize(connection: sqlite3.Connection) -> None:
             updated TEXT NOT NULL
         )
     """)
+    migrate = connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'garage_service_log'",
+    ).fetchone() is None
     connection.execute("""
-        CREATE TABLE IF NOT EXISTS garage_service (
+        CREATE TABLE IF NOT EXISTS garage_service_log (
+            id INTEGER PRIMARY KEY,
             garage_id INTEGER NOT NULL REFERENCES garage(id),
             item TEXT NOT NULL,
             km INTEGER,
-            done_on TEXT,
-            PRIMARY KEY (garage_id, item)
+            done_on TEXT
         )
     """)
+    connection.execute("CREATE INDEX IF NOT EXISTS garage_service_log_lookup ON garage_service_log (garage_id, id)")
+    if migrate and connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'garage_service'",
+    ).fetchone():
+        connection.execute("""
+            INSERT INTO garage_service_log (garage_id, item, km, done_on)
+            SELECT garage_id, item, km, done_on FROM garage_service
+        """)
 
 
 def _months_between(start: date, end: date) -> float:
@@ -50,11 +61,16 @@ def status(connection: sqlite3.Connection, garage_id: int, today: date | None = 
     today = today or date.today()
     row = connection.execute("SELECT km FROM garage_mileage WHERE garage_id = ?", (garage_id,)).fetchone()
     mileage = row[0] if row else None
-    records = {
-        item: (km, done_on)
+    journal = [
+        {"item": item, "km": km, "done_on": done_on}
         for item, km, done_on in connection.execute(
-            "SELECT item, km, done_on FROM garage_service WHERE garage_id = ?", (garage_id,))
-    }
+            "SELECT item, km, done_on FROM garage_service_log WHERE garage_id = ? "
+            "ORDER BY done_on DESC, km DESC, id DESC", (garage_id,),
+        )
+    ]
+    records = {}
+    for entry in journal:
+        records.setdefault(entry["item"], (entry["km"], entry["done_on"]))
     items = []
     for interval in intervals()["items"]:
         last_km, done_on = records.get(interval["id"], (None, None))
@@ -82,7 +98,7 @@ def status(connection: sqlite3.Connection, garage_id: int, today: date | None = 
         })
     order = {"overdue": 0, "soon": 1, "unknown": 2, "ok": 3}
     items.sort(key=lambda item: order[item["status"]])
-    return {"garage_id": garage_id, "mileage_km": mileage, "items": items}
+    return {"garage_id": garage_id, "mileage_km": mileage, "items": items, "log": journal}
 
 
 def update(connection: sqlite3.Connection, garage_id: int, *, mileage: int | None = None,
@@ -96,7 +112,6 @@ def update(connection: sqlite3.Connection, garage_id: int, *, mileage: int | Non
         )
     if item is not None:
         connection.execute(
-            "INSERT INTO garage_service (garage_id, item, km, done_on) VALUES (?, ?, ?, ?) "
-            "ON CONFLICT(garage_id, item) DO UPDATE SET km = excluded.km, done_on = excluded.done_on",
+            "INSERT INTO garage_service_log (garage_id, item, km, done_on) VALUES (?, ?, ?, ?)",
             (garage_id, item, km, done_on),
         )

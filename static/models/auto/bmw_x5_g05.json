@@ -1,0 +1,55 @@
+{
+  "status": "ok",
+  "uid": "9b211d525797457e988c903f67d0b753",
+  "title": "2020 BMW X5 M Competition",
+  "author": "David_Holiday",
+  "author_url": "https://sketchfab.com/David_Holiday",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/none-9b211d525797457e988c903f67d0b753",
+  "faces": 319318,
+  "size": 19014304,
+  "source": "Objaverse 1.0 (allenai/objaverse)",
+  "downloaded": 1796379118.6037157,
+  "choice": 0,
+  "candidates": [
+    {
+      "uid": "9b211d525797457e988c903f67d0b753",
+      "name": "2020 BMW X5 M Competition",
+      "author": "David_Holiday",
+      "author_url": "https://sketchfab.com/David_Holiday",
+      "license": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/none-9b211d525797457e988c903f67d0b753",
+      "faces": 319318,
+      "size": 19040040,
+      "likes": 84,
+      "categories": [
+        "art-abstract",
+        "cars-vehicles"
+      ],
+      "score": 88.77,
+      "path": "glbs/000-100/9b211d525797457e988c903f67d0b753.glb"
+    },
+    {
+      "uid": "e0cb9b7d5f934b30bcc4bc4da154e3f8",
+      "name": "2020-bmw-x5-m-competition",
+      "author": "Shawn 684 M",
+      "author_url": "https://sketchfab.com/adim09",
+      "license": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/none-e0cb9b7d5f934b30bcc4bc4da154e3f8",
+      "faces": 319318,
+      "size": 18707692,
+      "likes": 11,
+      "categories": [
+        "cars-vehicles"
+      ],
+      "score": 80.94,
+      "path": "glbs/000-002/e0cb9b7d5f934b30bcc4bc4da154e3f8.glb"
+    }
+  ],
+  "flip": false,
+  "queries": [
+    "bmw x5 g05",
+    "bmw x5 2019",
+    "bmw x5 m 2020"
+  ]
+}

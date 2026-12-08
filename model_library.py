@@ -24,6 +24,7 @@ import re
 import threading
 import time
 from typing import Callable
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -41,7 +42,8 @@ INDEX_NAME = "objaverse-index.txt"
 INDEX_RECORD = 41  # 32 hex uid + space + "000-123" + newline
 MAX_GLB_BYTES = 120 * 1024 * 1024
 NOT_FOUND_RETRY_SECONDS = 3 * 24 * 3600
-WORD = re.compile(r"[0-9a-zа-яёәіңғүұқөһ]+", re.IGNORECASE)
+WORD = re.compile(r"[^\W_]+")
+JOINED_YEAR = re.compile(r"(?<=[^\W\d_])((?:18[89]\d|19\d\d|20\d\d|2100))\b")
 
 # Names that point to something other than one complete, realistic car.
 EXCLUDE = (
@@ -83,10 +85,11 @@ class LibraryError(Exception):
 # ----------------------------------------------------------------------------- text helpers
 
 def words(text: str) -> list[str]:
-    return WORD.findall(str(text or "").casefold().replace("ё", "е").replace("_", " "))
+    normalized = unicodedata.normalize("NFKC", str(text or "")).casefold().replace("ё", "е")
+    return WORD.findall(JOINED_YEAR.sub(r" \1", normalized))
 
 
-def _phrase_in(name_words: list[str], phrase: str) -> bool:
+def contains_phrase(name_words: list[str], phrase: str) -> bool:
     """True when the phrase occurs in the name as whole words; "rav 4" also matches "rav4" and back."""
     phrase_words = words(phrase)
     if not phrase_words:
@@ -96,10 +99,12 @@ def _phrase_in(name_words: list[str], phrase: str) -> bool:
         return True
     compact = "".join(phrase_words)
     joined = set(name_words) | {a + b for a, b in zip(name_words, name_words[1:])}
-    if compact in joined:
-        return True
-    # "Xtrail2016": a long model name glued to a year.
-    return len(compact) >= 5 and any(word.startswith(compact) and word[len(compact):].isdigit() for word in name_words)
+    return compact in joined
+
+
+def model_years(tokens: list[str]) -> list[int]:
+    return [int(token) for token in tokens
+            if len(token) == 4 and token.isascii() and token.isdecimal() and 1886 <= int(token) <= 2100]
 
 
 def slug(*parts: str) -> str:
@@ -129,28 +134,33 @@ def wanted(entry: dict, *, make_aliases: dict[str, list[str]]) -> dict:
         "codes": codes,
         "years": entry.get("years"),
         "other_makes": other_makes,
+        "sketchfab": entry.get("sketchfab"),
     }
 
 
-def free_text_entry(make: str | None, tokens: list[str], make_aliases: dict[str, list[str]]) -> dict | None:
+def free_text_entry(make: str | None, tokens: list[str], make_aliases: dict[str, list[str]], *,
+                    year: int | None = None) -> dict | None:
     """Turn "toyota corolla 2019" into a lookup entry. None when the model name is unknown."""
     if not make:
         return None
     make_words = {word for alias in make_aliases.get(make, []) for word in words(alias)}
+    year_words = {str(value) for value in model_years(tokens)}
     model_words = [token for token in tokens if token not in make_words and token not in STOP_WORDS
-                   and not (token.isdigit() and len(token) == 4)]
+                   and token not in year_words]
     model_words = [token for token in model_words if token.isascii() or len(token) > 1][:4]
     if not model_words or not any(token.isascii() for token in model_words):
         return None  # Cyrillic-only model names do not match Sketchfab titles; the catalog covers popular ones.
-    years = [int(token) for token in tokens if token.isdigit() and len(token) == 4 and 1950 <= int(token) <= 2100]
     model = " ".join(token for token in model_words if token.isascii())
+    suffix = f"_{year}" if year is not None else ""
+    key = "q_" + slug(make, model)[:80 - len("q_") - len(suffix)].rstrip("_") + suffix
+    query = f"{make} {model}"
     return {
-        "key": "q_" + slug(make, model),
+        "key": key,
         "make": make,
         "model": model,
-        "search": [f"{make} {model}"],
+        "search": [f"{query} {year}", query] if year is not None else [query],
         "match": [model],
-        "years": [years[0] - 3, years[0] + 3] if years else None,
+        "years": [year - 3, year + 3] if year is not None else None,
     }
 
 
@@ -164,8 +174,10 @@ def candidate_from_result(result: dict) -> dict | None:
     license_info = result.get("license")
     if isinstance(license_info, dict):
         license_label = license_info.get("label") or license_info.get("slug") or ""
+        license_url = str(license_info.get("url") or "").replace("http://", "https://", 1)
     else:
         license_label = str(license_info or "")
+        license_url = ""
     archives = result.get("archives") or {}
     glb = archives.get("glb") or {}
     return {
@@ -174,6 +186,7 @@ def candidate_from_result(result: dict) -> dict | None:
         "author": str(user.get("displayName") or user.get("username") or "").strip()[:120],
         "author_url": str(user.get("profileUrl") or "")[:300],
         "license": license_label[:80],
+        "license_url": license_url[:300],
         "url": str(result.get("viewerUrl") or f"https://sketchfab.com/3d-models/{uid}")[:300],
         "faces": int(result.get("faceCount") or glb.get("faceCount") or 0),
         "size": int(glb.get("size") or 0),
@@ -191,26 +204,26 @@ def score(candidate: dict, want: dict) -> float | None:
     text = " " + " ".join(name) + " "
     if any(" " + " ".join(words(bad)) + " " in text for bad in EXCLUDE):
         return None
-    hits = [phrase for phrase in want["must"] if _phrase_in(name, phrase)]
-    if not hits or any(_phrase_in(name, phrase) for phrase in want.get("avoid", ())):
+    hits = [phrase for phrase in want["must"] if contains_phrase(name, phrase)]
+    if not hits or any(contains_phrase(name, phrase) for phrase in want.get("avoid", ())):
         return None
-    has_make = any(_phrase_in(name, alias) for alias in want["make"])
+    has_make = any(contains_phrase(name, alias) for alias in want["make"])
     if not has_make and max(len("".join(words(phrase))) for phrase in hits) <= 3:
         return None  # "RX", "K5" or "ES" alone may be anything without the brand name.
-    if not has_make and any(_phrase_in(name, alias) for alias in want["other_makes"]):
+    if not has_make and any(contains_phrase(name, alias) for alias in want["other_makes"]):
         return None  # "Mercedes vs BMW", or the same model name from another brand.
     value = 30.0 + (15 if has_make else 0)
-    if has_make and any(_phrase_in(name, alias) for alias in want["other_makes"]):
+    if has_make and any(contains_phrase(name, alias) for alias in want["other_makes"]):
         value -= 30  # Probably two cars in one scene.
-    if any(_phrase_in(name, code) for code in want["codes"]):
+    if any(contains_phrase(name, code) for code in want["codes"]):
         value += 15
     value -= 12 * sum(" " + " ".join(words(word)) + " " in text for word in MODIFIED)
-    years = [int(token) for token in name if token.isdigit() and len(token) == 4 and 1950 <= int(token) <= 2100]
+    years = model_years(name)
     if years and want.get("years"):
         start, end = want["years"]
-        if not any(start - 2 <= year <= end + 2 for year in years):
+        if not any(start <= year <= end for year in years):
             return None  # another generation of the car
-        value += 8 if any(start <= year <= end for year in years) else -12
+        value += 8
     faces = candidate["faces"]
     if faces and faces < 1000:
         return None  # a picture on a plane, not a model
@@ -458,7 +471,8 @@ def stored(key: str, directory: Path | None = None) -> dict | None:
         return None
     return {
         "glb": f"models/auto/{key}.glb?v={int(glb.stat().st_mtime)}",
-        "credit": {name: meta.get(name, "") for name in ("title", "author", "author_url", "license", "url")},
+        "credit": {name: meta.get(name, "")
+                   for name in ("title", "author", "author_url", "license", "license_url", "url")},
         "flip": bool(meta.get("flip")),
         "choice": int(meta.get("choice", 0)),
         "choices": len(meta.get("candidates") or []),
@@ -503,6 +517,24 @@ def set_flip(key: str, flip: bool, directory: Path | None = None) -> dict | None
 
 # ----------------------------------------------------------------------------- the lookup job
 
+def pinned_sketchfab_candidate(source: dict, cache_dir: Path) -> dict:
+    uid = str(source.get("uid") or "")
+    if not UID.fullmatch(uid):
+        raise LibraryError("missing", "invalid Sketchfab model ID")
+    index = cache_dir / INDEX_NAME
+    folder = lookup(index, uid) if index.is_file() else None
+    if not folder and not get_token(cache_dir):
+        raise LibraryError("sketchfab_auth", "this Sketchfab model requires an authenticated download")
+    details = _json(f"{SKETCHFAB_API}/models/{uid}")
+    item = candidate_from_result(details) if isinstance(details, dict) else None
+    if not item or item["uid"] != uid or not details.get("isDownloadable"):
+        raise LibraryError("not_found", "the specified Sketchfab model is no longer downloadable")
+    license_info = details.get("license")
+    if not isinstance(license_info, dict) or license_info.get("slug") not in {"by", "cc0"}:
+        raise LibraryError("not_found", "the license of the specified model has changed")
+    return {**item, "path": f"glbs/{folder}/{uid}.glb" if folder else None}
+
+
 def fetch(want: dict, cache_dir: Path, *, choice: int | None = None, directory: Path | None = None,
           report: Callable[..., None] = lambda **_: None) -> dict:
     """Search, choose and download a model. Returns the stored info; raises LibraryError."""
@@ -510,7 +542,10 @@ def fetch(want: dict, cache_dir: Path, *, choice: int | None = None, directory: 
     key = want["key"]
     meta = read_meta(key, directory) or {}
     candidates = meta.get("candidates") if choice is not None else None
-    if not candidates:
+    if want.get("sketchfab"):
+        report(state="searching")
+        candidates = [pinned_sketchfab_candidate(want["sketchfab"], cache_dir)]
+    elif not candidates:
         report(state="searching")
         found, errors = [], []
         for query in want["queries"][:3]:
@@ -567,6 +602,7 @@ def fetch(want: dict, cache_dir: Path, *, choice: int | None = None, directory: 
         write_meta(key, {
             "status": "ok", "uid": item["uid"], "title": item["name"], "author": item["author"],
             "author_url": item["author_url"], "license": item["license"] or "Creative Commons",
+            "license_url": item.get("license_url", ""),
             "url": item["url"], "faces": item["faces"], "size": (directory / f"{key}.glb").stat().st_size,
             "source": "Objaverse 1.0 (allenai/objaverse)" if item.get("path") else "Sketchfab download API",
             "downloaded": time.time(),

@@ -1,0 +1,192 @@
+{
+  "status": "ready",
+  "source_name": "NHTSA ODI Consumer Complaints",
+  "source_url": "https://www.nhtsa.gov/nhtsa-datasets-and-apis#complaints",
+  "archive_sha256": "2e8f7d2d39beed77eda020625ec65e4f5fb7b5abf7abc309958fdb4d34a338b6",
+  "data_period": "2020–2024",
+  "language": "en",
+  "total": 30738,
+  "splits": [
+    {
+      "id": "train",
+      "count": 19600,
+      "vehicle_groups": 690
+    },
+    {
+      "id": "validation",
+      "count": 4900,
+      "vehicle_groups": 203
+    },
+    {
+      "id": "test",
+      "count": 6238,
+      "vehicle_groups": 247
+    }
+  ],
+  "classes": [
+    {
+      "id": "brakes",
+      "train": 2800,
+      "validation": 700,
+      "test": 900,
+      "total": 4400,
+      "label": "Тормозная система"
+    },
+    {
+      "id": "electrical",
+      "train": 2800,
+      "validation": 700,
+      "test": 900,
+      "total": 4400,
+      "label": "Электрооборудование"
+    },
+    {
+      "id": "engine",
+      "train": 2800,
+      "validation": 700,
+      "test": 900,
+      "total": 4400,
+      "label": "Двигатель и охлаждение"
+    },
+    {
+      "id": "fuel",
+      "train": 2800,
+      "validation": 700,
+      "test": 900,
+      "total": 4400,
+      "label": "Топливная система"
+    },
+    {
+      "id": "powertrain",
+      "train": 2800,
+      "validation": 700,
+      "test": 900,
+      "total": 4400,
+      "label": "Трансмиссия"
+    },
+    {
+      "id": "steering",
+      "train": 2800,
+      "validation": 700,
+      "test": 865,
+      "total": 4365,
+      "label": "Рулевое управление"
+    },
+    {
+      "id": "suspension",
+      "train": 2800,
+      "validation": 700,
+      "test": 873,
+      "total": 4373,
+      "label": "Подвеска и колёса"
+    }
+  ],
+  "before_caps": {
+    "total": 126472,
+    "splits": {
+      "train": 104114,
+      "validation": 9453,
+      "test": 12905
+    },
+    "classes": [
+      {
+        "id": "brakes",
+        "train": 11959,
+        "validation": 1256,
+        "test": 1625,
+        "total": 14840
+      },
+      {
+        "id": "electrical",
+        "train": 13304,
+        "validation": 1502,
+        "test": 2473,
+        "total": 17279
+      },
+      {
+        "id": "engine",
+        "train": 29189,
+        "validation": 2802,
+        "test": 3353,
+        "total": 35344
+      },
+      {
+        "id": "fuel",
+        "train": 8486,
+        "validation": 909,
+        "test": 1486,
+        "total": 10881
+      },
+      {
+        "id": "powertrain",
+        "train": 17964,
+        "validation": 1415,
+        "test": 2230,
+        "total": 21609
+      },
+      {
+        "id": "steering",
+        "train": 15636,
+        "validation": 701,
+        "test": 865,
+        "total": 17202
+      },
+      {
+        "id": "suspension",
+        "train": 7576,
+        "validation": 868,
+        "test": 873,
+        "total": 9317
+      }
+    ]
+  },
+  "quality": {
+    "duplicate_descriptions": 0,
+    "missing_fields": {
+      "complaint_id": 0,
+      "component": 0,
+      "vehicle_group": 0,
+      "description": 0
+    },
+    "rows_with_missing_fields": 0,
+    "group_overlap": 0
+  },
+  "length_bins": [
+    {
+      "min": 0,
+      "max": 24,
+      "count": 2984
+    },
+    {
+      "min": 25,
+      "max": 49,
+      "count": 5099
+    },
+    {
+      "min": 50,
+      "max": 99,
+      "count": 12352
+    },
+    {
+      "min": 100,
+      "max": 149,
+      "count": 6008
+    },
+    {
+      "min": 150,
+      "max": 199,
+      "count": 2140
+    },
+    {
+      "min": 200,
+      "max": null,
+      "count": 2155
+    }
+  ],
+  "length_summary": {
+    "min": 8,
+    "median": 77.0,
+    "mean": 91.2,
+    "max": 390
+  }
+}

@@ -1,6 +1,7 @@
 // Interactive layer over app.js: 3D showroom, summary card, VIN, warning lights,
 // service reminders, voice input, PDF report and offline install (PWA).
-import { CarViewer, webglAvailable } from './viewer3d.js';
+import { CarViewer, drawVehiclePreview, webglAvailable } from './viewer3d.js?v=10';
+import { playF10Drift } from './drift-intro.js?v=7';
 
 const ACD = window.ACD || (window.ACD = {});
 const uiText = JSON.parse(document.getElementById('ui-translations')?.textContent || '{}');
@@ -40,16 +41,12 @@ async function getJson(url, options = {}) {
   headers.set('Accept-Language', lang());
   const response = await fetch(url, { ...options, headers });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : response.statusText);
+  if (!response.ok) {
+    const error = new Error(typeof data.error === 'string' ? data.error : response.statusText);
+    error.status = response.status;
+    throw error;
+  }
   return data;
-}
-
-function debounce(callback, delay) {
-  let timer;
-  return (...args) => {
-    clearTimeout(timer);
-    timer = setTimeout(() => callback(...args), delay);
-  };
 }
 
 function storage(key, value) {
@@ -63,25 +60,43 @@ function storage(key, value) {
 /* ------------------------------------------------------------------ 3D showroom */
 
 const stage = $('car-stage');
-const viewerElement = $('car-viewer');
+const viewport = $('car-viewer');
+const localViewer = $('local-car-viewer');
+const viewerElement = localViewer || viewport;
+const swatches = stage?.querySelector('.swatches');
+const autoRotate = $('autorotate');
+const inlineSketchfab = $('inline-sketchfab');
+const viewerPreview = $('viewer-preview');
 const carSearch = $('car-search');
 const carQuery = $('car-query');
+const carSearchHint = $('car-search-hint');
+const carSearchError = $('car-search-error');
 const modelStatus = $('model-status');
+const resetViewButton = $('reset-car-view');
 const carTitle = $('diagnosis-title');
 const carSub = $('car-sub');
 const carSpecs = $('car-specs');
 const modelCredit = $('model-credit');
+const sketchfabPreview = $('sketchfab-preview');
+const sketchfabPlayer = $('sketchfab-player');
 const loading = $('viewer-loading');
 const symptomsForm = $('symptoms-form');
 const queryKey = 'ai-car-doctor.car-query';
-const desktop = window.matchMedia('(min-width: 961px)');
+const introKey = 'ai-car-doctor.f10-intro-v7-seen';
+const defaultCarQuery = 'BMW M5 F10 2012';
+const SKETCHFAB_VIEWER_SCRIPT = 'https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js';
+const SKETCHFAB_F90 = '5478e978bd634337adc8e3dc413fbfa3';
 
 let viewer = null;
 let currentModel = null;
 let userColor = null;
 let vehicleRequest = 0;
+let previewVehicleScope;
+let formLookupTimer;
 let activeGarageId;
 let lastDiagnosis = null;
+let sketchfabLibrary;
+let inlineSession;
 
 if (viewerElement && webglAvailable()) {
   try {
@@ -97,9 +112,8 @@ if (viewerElement && webglAvailable()) {
 if (!viewer && viewerElement) $('viewer-fallback').hidden = false;
 
 function placeCar() {
-  viewer?.setOffset(desktop.matches ? 0.12 : 0, desktop.matches ? 0.1 : 0.02, desktop.matches ? 1.22 : 1.32);
+  viewer?.setOffset(0, 0);
 }
-desktop.addEventListener?.('change', placeCar);
 placeCar();
 
 function bodyName(body) {
@@ -115,8 +129,10 @@ function renderModelInfo() {
     const years = model.years ? `${model.years[0]}–${model.years[1]}` : '';
     carSub.textContent = [model.generation, bodyName(model.body), years].filter(Boolean).join(' · ');
   } else {
-    carTitle.textContent = model.make || T('stage_title_default');
-    carSub.textContent = [bodyName(model.body), model.query].filter(Boolean).join(' · ');
+    const selected = model.form_vehicle || model.lookup;
+    const name = [selected?.make || model.make, selected?.model].filter(Boolean).join(' ');
+    carTitle.textContent = name || T('stage_title_default');
+    carSub.textContent = [bodyName(model.body), selected?.model ? model.year : model.query].filter(Boolean).join(' · ');
   }
   const [length, , , wheelbase] = model.dims || [];
   const specs = [
@@ -130,8 +146,13 @@ function renderModelInfo() {
     wrapper.append(node('dt', '', label), node('dd', '', value));
     return wrapper;
   }));
-  const kind = model.glb ? 'exact' : model.exact ? 'shape' : 'generic';
-  setModelStatus(kind, T({ exact: 'model_exact', shape: 'model_shape', generic: 'model_generic' }[kind]));
+  const kind = model.assetState === 'loaded' ? 'exact' : model.exact ? 'shape' : 'generic';
+  const modelLabel = model.bundled ? 'model_local' : kind === 'exact' ? 'model_exact' : 'model_shape';
+  if (showingInlineSketchfab()) setModelStatus('exact', T('model_sketchfab_inline'));
+  else if (model.sketchfabState === 'loading' && !model.localDiagnostic) setModelStatus('loading', T('model_sketchfab_loading'));
+  else if (!viewer) setModelStatus('unavailable', T('model_3d_unavailable'));
+  else if (model.assetState === 'loading') setModelStatus('loading', T('model_loading'));
+  else setModelStatus(kind, T(kind === 'generic' ? 'model_generic' : modelLabel));
   renderCredit();
 }
 
@@ -148,34 +169,283 @@ function creditButton(label, onClick) {
   return button;
 }
 
+function creditLink(text, url) {
+  if (!url?.startsWith('https://')) return node('span', '', text);
+  const link = node('a', '', text);
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+
+function inlineSketchfabSource(model) {
+  const source = model?.sketchfab;
+  return source?.inline === true && /^[0-9a-f]{32}$/.test(source.uid || '') ? source : null;
+}
+
+function showingInlineSketchfab() {
+  return Boolean(inlineSession && currentModel === inlineSession.selection &&
+    currentModel.sketchfabState === 'ready' && !currentModel.localDiagnostic);
+}
+
+function syncInlineSketchfab() {
+  if (!inlineSketchfab) return;
+  const visible = showingInlineSketchfab();
+  if (resetViewButton) resetViewButton.hidden = !viewer || visible;
+  localViewer.hidden = visible;
+  stage.classList.toggle('uses-sketchfab', visible);
+  swatches.hidden = visible && !inlineSession.paint;
+  if (currentModel) markSwatch(userColor || (!visible ? currentModel.color : null));
+  inlineSketchfab.hidden = Boolean(inlineSession?.selection.sketchfabState === 'ready' && !visible);
+  inlineSketchfab.classList.toggle('is-visible', visible);
+  inlineSketchfab.setAttribute('aria-hidden', String(!visible));
+  if (inlineSession) inlineSession.frame.tabIndex = visible ? 0 : -1;
+  syncSketchfabRotation();
+}
+
+function clearInlineSketchfab() {
+  if (!inlineSession) return;
+  clearTimeout(inlineSession.loadTimer);
+  clearInterval(inlineSession.rotationTimer);
+  inlineSession.resizeObserver?.disconnect();
+  inlineSession = null;
+  inlineSketchfab.replaceChildren();
+  syncInlineSketchfab();
+}
+
+function loadSketchfabLibrary() {
+  if (typeof window.Sketchfab === 'function') return Promise.resolve(window.Sketchfab);
+  if (!sketchfabLibrary) {
+    sketchfabLibrary = new Promise((resolve, reject) => {
+      const script = node('script');
+      const fail = () => {
+        clearTimeout(timer);
+        script.remove();
+        reject(new Error('Sketchfab Viewer API did not load'));
+      };
+      const timer = setTimeout(fail, 5000);
+      script.src = SKETCHFAB_VIEWER_SCRIPT;
+      script.async = true;
+      script.onload = () => {
+        if (typeof window.Sketchfab !== 'function') return fail();
+        clearTimeout(timer);
+        resolve(window.Sketchfab);
+      };
+      script.onerror = fail;
+      document.head.append(script);
+    }).catch(error => {
+      sketchfabLibrary = null;
+      throw error;
+    });
+  }
+  return sketchfabLibrary;
+}
+
+function colorComponents(hex) {
+  return hex.slice(1).match(/../g).map(value => parseInt(value, 16) / 255);
+}
+
+function syncSketchfabBackground() {
+  if (!inlineSession?.api) return;
+  const dark = document.documentElement.dataset.theme === 'dark';
+  inlineSession.api.setBackground({ color: colorComponents(dark ? '#151619' : '#ffffff') });
+}
+
+function applySketchfabPaint(session, hex) {
+  if (!session?.paint || !hex) return;
+  const color = colorComponents(hex).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  const channels = { ...session.paint.channels };
+  for (const key of ['AlbedoPBR', 'DiffuseColor']) {
+    if (!channels[key]?.enable) continue;
+    const channel = { ...channels[key], color };
+    delete channel.texture;
+    channels[key] = channel;
+  }
+  session.api.setMaterial({ ...session.paint, channels });
+}
+
+function frameSketchfabF90(session) {
+  const { api } = session;
+  const fitScale = () => {
+    const { clientWidth, clientHeight } = viewport;
+    return clientWidth && clientHeight ? Math.min(2.4, Math.max(1.48, 2.28 * clientHeight / clientWidth)) : 0;
+  };
+  // The published scene's default target is offset from the body, so it clips on narrow screens.
+  const center = [0, 0, 0.76];
+  const cameraOffset = [11.17, 10.73, 2.59];
+  let appliedScale = fitScale() || 1.85;
+  api.setCameraLookAt(cameraOffset.map((value, index) => center[index] + value * appliedScale), center, 0);
+  session.resizeObserver = new ResizeObserver(() => {
+    const scale = fitScale();
+    if (!scale || Math.abs(scale - appliedScale) < 0.02) return;
+    api.getCameraLookAt((error, camera) => {
+      if (error || session !== inlineSession) return;
+      const ratio = scale / appliedScale;
+      appliedScale = scale;
+      const position = camera.position.map((value, index) => camera.target[index] + (value - camera.target[index]) * ratio);
+      api.setCameraLookAt(position, camera.target, 0);
+    });
+  });
+  session.resizeObserver.observe(viewport);
+}
+
+function syncSketchfabRotation() {
+  const session = inlineSession;
+  if (!session?.api) return;
+  clearInterval(session.rotationTimer);
+  const rotating = () => session === inlineSession && showingInlineSketchfab() && autoRotate.checked;
+  if (!rotating()) return;
+  const idle = () => !document.hidden && !inlineSketchfab.matches(':hover, :focus-within');
+  session.rotationTimer = setInterval(() => {
+    if (!idle()) return;
+    session.api.getCameraLookAt((error, camera) => {
+      if (error || !rotating() || !idle()) return;
+      const [x, y, z] = camera.position;
+      const [cx, cy] = camera.target;
+      const angle = 0.0314;
+      const dx = x - cx;
+      const dy = y - cy;
+      const position = [cx + dx * Math.cos(angle) - dy * Math.sin(angle),
+        cy + dx * Math.sin(angle) + dy * Math.cos(angle), z];
+      session.api.setCameraLookAt(position, camera.target, 0.39);
+    });
+  }, 400);
+}
+
+function startInlineSketchfab(selection) {
+  const source = inlineSketchfabSource(selection);
+  if (!source || !inlineSketchfab || !localViewer) return;
+  if (!navigator.onLine) {
+    selection.sketchfabState = 'unavailable';
+    renderModelInfo();
+    return;
+  }
+  const frame = node('iframe');
+  frame.title = source.title;
+  frame.setAttribute('allow', 'autoplay; fullscreen');
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = 'strict-origin-when-cross-origin';
+  selection.sketchfabState = 'loading';
+  const session = inlineSession = { selection, frame };
+  const stillSelected = () => inlineSession === session && currentModel === selection;
+  session.fail = () => {
+    if (!stillSelected()) return;
+    selection.sketchfabState = 'unavailable';
+    clearInlineSketchfab();
+    renderModelInfo();
+  };
+  session.loadTimer = setTimeout(session.fail, 25000);
+  inlineSketchfab.replaceChildren(frame);
+  syncInlineSketchfab();
+  renderModelInfo();
+
+  // iframe load also fires for some cross-origin error pages. Switch only when Sketchfab reports a ready scene.
+  loadSketchfabLibrary().then(Sketchfab => {
+    if (!stillSelected()) return;
+    const client = new Sketchfab(frame);
+    client.init(source.uid, {
+      autostart: 1,
+      camera: 0,
+      dnt: 1,
+      ui_controls: 0,
+      ui_hint: 0,
+      ui_infos: 0,
+      ui_stop: 0,
+      success(api) {
+        if (!stillSelected()) return;
+        api.addEventListener('viewerready', () => {
+          if (!stillSelected() || selection.sketchfabState !== 'loading') return;
+          clearTimeout(session.loadTimer);
+          session.api = api;
+          api.setCameraEasing('easeLinear');
+          syncSketchfabBackground();
+          if (source.uid === SKETCHFAB_F90) frameSketchfabF90(session);
+          selection.sketchfabState = 'ready';
+          syncInlineSketchfab();
+          renderModelInfo();
+          if (source.uid === SKETCHFAB_F90) api.getMaterialList((error, materials) => {
+            if (error || !stillSelected()) return;
+            session.paint = materials.find(material => material.name === 'Carpaint');
+            applySketchfabPaint(session, userColor);
+            swatches.hidden = showingInlineSketchfab() && !session.paint;
+          });
+        });
+      },
+      error: session.fail,
+    });
+  }).catch(session.fail);
+}
+
+window.addEventListener('acd:theme', syncSketchfabBackground);
+window.addEventListener('offline', () => inlineSession?.fail());
+window.addEventListener('online', () => {
+  if (currentModel?.sketchfabState === 'unavailable') startInlineSketchfab(currentModel);
+});
+
+function openSketchfab(source) {
+  if (!/^[0-9a-f]{32}$/.test(source.uid)) return;
+  $('sketchfab-title').textContent = source.title;
+  $('sketchfab-attribution').replaceChildren(
+    creditLink(T('model_sketchfab_source'), source.url), ' · ',
+    creditLink(source.author, source.author_url), ' · ', creditLink(source.license, source.license_url),
+  );
+  sketchfabPlayer.title = source.title;
+  sketchfabPlayer.src = `https://sketchfab.com/models/${source.uid}/embed?autostart=1`;
+  sketchfabPreview.showModal();
+}
+
+sketchfabPreview?.addEventListener('close', () => sketchfabPlayer.removeAttribute('src'));
+
 // Attribution required by Creative Commons, plus "another model" and "turn around" for downloaded cars.
 function renderCredit(notice) {
   const model = currentModel;
-  const credit = model?.glb ? model.credit : null;
+  const inlineSource = inlineSketchfabSource(model);
+  const credit = !showingInlineSketchfab() && model?.assetState === 'loaded' && (!inlineSource || model.credit?.url !== inlineSource.url) ? model.credit : null;
+  const message = notice || (model?.sketchfabState === 'unavailable' ? T('model_sketchfab_unavailable') :
+    model?.assetState === 'failed' ? T('model_asset_failed') : '');
   const parts = [];
-  if (notice) parts.push(node('span', 'credit-notice', notice));
+  if (message) parts.push(node('span', 'credit-notice', message));
   if (credit && typeof credit === 'object') {
-    const link = node('a', '', credit.title || T('model_credit'));
-    link.href = credit.url || '#';
-    link.target = '_blank';
-    link.rel = 'noopener';
+    const link = creditLink(credit.title || T('model_credit'), credit.url);
     parts.push(node('span', '', `${T('model_credit')}: `), link);
-    if (credit.author) parts.push(node('span', '', ` · ${T('model_author')} ${credit.author}`));
-    if (credit.license) parts.push(node('span', '', ` · ${credit.license}`));
+    if (credit.author) parts.push(` · ${T('model_author')} `, creditLink(credit.author, credit.author_url));
+    if (credit.license) parts.push(' · ', creditLink(credit.license, credit.license_url));
     if (model.wheelsRestored) parts.push(node('span', '', ` · ${T('model_wheels_restored')}`));
   } else if (credit) {
     parts.push(node('span', '', `${T('model_credit')}: ${credit}`));
   }
+  if (inlineSource) {
+    if (credit) parts.push(' · ');
+    parts.push(creditLink(inlineSource.title, inlineSource.url), ' · ',
+      creditLink(inlineSource.author, inlineSource.author_url), ' · ', creditLink(inlineSource.license, inlineSource.license_url));
+    modelCredit.replaceChildren(...parts);
+    modelCredit.hidden = false;
+    return;
+  }
   const library = model?.library;
-  if (library && model.glb) {
+  if (model?.sketchfab && sketchfabPreview) {
+    const actions = node('span', 'credit-actions');
+    actions.append(creditButton(T('model_view_sketchfab'), () => openSketchfab(model.sketchfab)));
+    actions.append(creditLink(T('model_sketchfab_source'), model.sketchfab.url));
+    if (library && !model.glb && model.lookup && !message) {
+      actions.append(creditButton(T('model_download_local'), () => {
+        if (library.token) void fetchModel(model.lookup);
+        else renderCredit(T('model_sketchfab_auth'));
+      }));
+    }
+    parts.push(actions);
+  }
+  if (library && model.assetState === 'loaded') {
     const actions = node('span', 'credit-actions');
     if ((library.choices || 0) > 1) actions.append(creditButton(T('model_other'), () => fetchModel(model.lookup, (library.choice || 0) + 1)));
     actions.append(creditButton(T('model_flip'), () => flipModel()));
     parts.push(actions);
-  } else if (library && notice && model.lookup) {
-    const actions = node('span', 'credit-actions');
-    actions.append(creditButton(T('model_retry'), () => fetchModel(model.lookup, undefined)));
-    parts.push(actions);
+  } else if (library && message && !model.glb && model.lookup) {
+    if (library.token || !model.sketchfab) {
+      const actions = node('span', 'credit-actions');
+      actions.append(creditButton(T('model_retry'), () => fetchModel(model.lookup)));
+      parts.push(actions);
+    }
     if (!library.token) parts.push(tokenForm(model.lookup));
   }
   modelCredit.replaceChildren(...parts);
@@ -192,7 +462,7 @@ function tokenForm(lookup) {
   link.rel = 'noopener';
   hint.append(link);
   const input = node('input');
-  Object.assign(input, { type: 'text', placeholder: T('token_placeholder'), autocomplete: 'off', spellcheck: false });
+  Object.assign(input, { type: 'password', placeholder: T('token_placeholder'), autocomplete: 'off', spellcheck: false });
   input.setAttribute('aria-label', T('token_placeholder'));
   const save = node('button', 'credit-action', T('token_save'));
   save.type = 'submit';
@@ -200,6 +470,7 @@ function tokenForm(lookup) {
   form.append(hint, input, save, status);
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    const selected = currentModel;
     save.disabled = true;
     status.textContent = '';
     try {
@@ -207,8 +478,10 @@ function tokenForm(lookup) {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: input.value.trim() }),
       });
-      if (currentModel?.library) currentModel.library.token = true;
-      void fetchModel(lookup, undefined);
+      if (currentModel === selected && selected?.library) {
+        selected.library.token = true;
+        void fetchModel(lookup);
+      }
     } catch (error) {
       status.textContent = error.message;
       save.disabled = false;
@@ -244,18 +517,19 @@ async function fetchModel(lookup, choice) {
       await new Promise(resolve => setTimeout(resolve, 700));
       ({ job } = await getJson('/api/model3d/fetch/' + encodeURIComponent(job.key)));
     }
+    if (job?.state === 'done' && run === fetchRun && currentModel === shownFor) {
+      const params = new URLSearchParams(lookup);
+      const { model } = await getJson('/api/model3d?' + params);
+      if (run === fetchRun && currentModel === shownFor) await applyModel(model, shownFor.query, lookup, { auto: false });
+      return;
+    }
   } catch (error) {
     job = { state: 'failed', error: 'error' };
   }
   if (run !== fetchRun || currentModel !== shownFor) return;
-  if (job?.state === 'done') {
-    const params = new URLSearchParams(Object.entries(lookup).filter(([, value]) => value));
-    const { model } = await getJson('/api/model3d?' + params);
-    if (run === fetchRun && currentModel === shownFor) await applyModel(model, shownFor.query, lookup, { auto: false });
-    return;
-  }
   renderModelInfo();
-  const reason = { not_found: 'model_not_found', offline: 'model_offline', blocked: 'model_offline' }[job?.error] || 'model_failed';
+  const reason = { not_found: 'model_not_found', offline: 'model_offline', blocked: 'model_offline',
+    sketchfab_auth: 'model_sketchfab_auth' }[job?.error] || 'model_failed';
   renderCredit(T(reason));
 }
 
@@ -267,7 +541,9 @@ async function flipModel() {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ key: model.library.key, flip: !model.flip }),
     });
-    await applyModel({ ...model, glb: saved.glb, flip: saved.flip, credit: saved.credit }, model.query, model.lookup, { auto: false });
+    if (currentModel === model) {
+      await applyModel({ ...model, glb: saved.glb, flip: saved.flip, credit: saved.credit }, model.query, model.lookup, { auto: false });
+    }
   } catch (error) {
     console.warn('Could not turn the model', error);
   }
@@ -279,198 +555,311 @@ function markSwatch(color) {
   }
 }
 
-async function applyModel(model, query = '', lookup = null, { auto = true } = {}) {
-  const selection = currentModel = { ...model, query, lookup };
-  renderModelInfo();
+async function applyModel(model, query = '', lookup = null, { auto = true, onReady } = {}) {
+  clearInlineSketchfab();
+  const selection = currentModel = { ...model, query, lookup, assetState: viewer && model.glb ? 'loading' : 'schematic' };
+  const source = inlineSketchfabSource(model);
+  const hasOriginalGlb = source && viewer && model.glb && model.credit?.url?.endsWith(source.uid);
+  drawVehiclePreview(viewerPreview, { ...model, color: userColor || model.color });
+  if (source) setView('3d');
+  if (source && !hasOriginalGlb) startInlineSketchfab(selection);
+  else renderModelInfo();
   if (!userColor) markSwatch(model.color);
   if (viewer) {
     loading.hidden = false;
     try {
-      const info = await viewer.setVehicle({ ...model, color: userColor || model.color });
+      const info = await viewer.setVehicle({ ...model, color: userColor || model.color },
+        model.id === 'bmw_f10' ? onReady : undefined);
       if (currentModel === selection) {
         if (!userColor) viewer.setColor(model.color);
-        if (info?.wheelsRestored) {
-          selection.wheelsRestored = true;
-          renderCredit();
-        }
+        selection.assetState = info?.source === 'glb' ? 'loaded' : model.glb ? 'failed' : 'schematic';
+        selection.wheelsRestored = info?.wheelsRestored;
       }
     } catch (error) {
+      selection.assetState = 'failed';
       console.warn('3D model failed', error);
     } finally {
-      if (currentModel === selection) loading.hidden = true;
+      if (currentModel === selection) {
+        loading.hidden = true;
+        if (hasOriginalGlb && selection.assetState === 'failed') startInlineSketchfab(selection);
+        else renderModelInfo();
+      }
     }
   }
   if (currentModel !== selection) return;
   // No exact model yet: download a free one from the open library in the background.
   const library = model.library;
-  if (auto && viewer && !model.glb && library && lookup && library.status !== 'not_found') void fetchModel(lookup);
-  else if (library?.status === 'not_found' && !model.glb) renderCredit(T('model_not_found'));
+  if (auto && !inlineSketchfabSource(model) && viewer && !model.glb && library && lookup &&
+      library.status !== 'not_found' && (!model.sketchfab || library.token)) void fetchModel(lookup);
+  else if (library?.status === 'not_found' && !model.glb && !model.sketchfab) renderCredit(T('model_not_found'));
 }
 
-async function showVehicle(params, query = '') {
+function renderCarSearchError(message = '', invalid = false) {
+  carSearchHint.hidden = Boolean(message);
+  carSearchError.textContent = message;
+  carSearchError.hidden = !message;
+  if (invalid) carQuery.setAttribute('aria-invalid', 'true');
+  else carQuery.removeAttribute('aria-invalid');
+}
+
+async function showVehicle(params, query = '', { useInDiagnosis = false, restoring = false, onReady } = {}) {
+  clearTimeout(formLookupTimer);
   const requestId = ++vehicleRequest;
   const lookup = Object.fromEntries(Object.entries(params).filter(([, value]) => value));
   const search = new URLSearchParams(lookup);
+  renderCarSearchError();
   try {
     const { model } = await getJson('/api/model3d?' + search);
-    if (requestId !== vehicleRequest) return null;
-    await applyModel(model, query, lookup);
-    return model;
+    if (requestId !== vehicleRequest) return;
+    if (useInDiagnosis) {
+      storage(queryKey, query);
+      if (model.form_vehicle) useModelInDiagnosis(model.form_vehicle, model);
+      else clearDiagnosis();
+    }
+    const scope = useInDiagnosis && !model.form_vehicle ? undefined : ACD.vehicle?.().scope;
+    previewVehicleScope = undefined;
+    syncDiagnosticZones();
+    await applyModel(model, query, lookup, { onReady });
+    if (requestId !== vehicleRequest) return;
+    previewVehicleScope = scope;
+    syncDiagnosticZones();
   } catch (error) {
-    console.warn('3D model lookup failed', error);
-    return null;
+    if (requestId !== vehicleRequest) return;
+    if (restoring && error.status === 400) {
+      storage(queryKey, '');
+      carQuery.value = defaultCarQuery;
+      return showVehicle({ q: defaultCarQuery }, defaultCarQuery);
+    }
+    const invalid = error.status === 400;
+    renderCarSearchError(invalid && error.message ? error.message : T('model_lookup_failed'), invalid);
   }
 }
 
 function formVehicle() {
   if (!symptomsForm) return {};
   const value = name => symptomsForm.elements.namedItem(name)?.value.trim() || '';
-  return { make: value('make'), model: value('model'), year: value('year') };
+  return { make: value('make'), model: value('model'), year: value('year'), engine: value('engine') };
 }
 
-function fillForm(values) {
-  if (!symptomsForm) return;
-  for (const [name, value] of Object.entries(values)) {
-    const field = symptomsForm.elements.namedItem(name);
-    if (field && value !== undefined && value !== null && value !== '') field.value = value;
-  }
+function sameVehicleText(first, second) {
+  const key = value => String(value ?? '').normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
+  return key(first) === key(second);
 }
 
-carSearch?.addEventListener('submit', async event => {
+function useModelInDiagnosis(vehicle, model) {
+  const current = formVehicle();
+  const sameModel = sameVehicleText(current.model, vehicle.model) ||
+    (model.exact && currentModel?.id === model.id && sameVehicleText(current.model, model.model));
+  const previousFamily = model.exact && currentModel?.exact && sameVehicleText(currentModel.make, model.make) &&
+    sameVehicleText(currentModel.model, model.model);
+  const sameCar = sameVehicleText(current.make, vehicle.make) && sameModel &&
+    (!previousFamily || currentModel.id === model.id) &&
+    (!vehicle.year || sameVehicleText(current.year, vehicle.year));
+  if (!sameCar) clearDiagnosis();
+  ACD.setShowroomVehicle?.({
+    make: vehicle.make, model: sameCar ? current.model : vehicle.model, year: vehicle.year || (sameCar ? current.year : ''),
+    engine: sameCar ? current.engine : '',
+  });
+}
+
+carSearch?.addEventListener('submit', event => {
   event.preventDefault();
   const query = carQuery.value.trim();
   if (!query) return;
-  storage(queryKey, query);
-  const model = await showVehicle({ q: query }, query);
-  if (!model) return;
-  const current = formVehicle();
-  const updates = {};
-  if (model.make && current.make.toLowerCase() !== model.make.toLowerCase()) {
-    updates.make = model.make;
-    if (model.model) updates.model = model.model;
-  } else if (!current.model && model.model) updates.model = model.model;
-  if (model.year) updates.year = model.year;
-  fillForm(updates);
+  void showVehicle({ q: query }, query, { useInDiagnosis: true });
 });
+carQuery?.addEventListener('input', () => renderCarSearchError());
 
-const syncFromForm = debounce(() => {
-  const vehicle = formVehicle();
-  if (!vehicle.make && !vehicle.model) return;
-  const text = [vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(' ');
+function showFormVehicle(delay = 0) {
+  clearTimeout(formLookupTimer);
+  ++vehicleRequest;
+  const { make, model, year } = formVehicle();
+  const text = [make, model, year].filter(Boolean).join(' ');
   carQuery.value = text;
-  void showVehicle(vehicle, text);
-}, 450);
-
-for (const name of ['make', 'model', 'year']) {
-  symptomsForm?.elements.namedItem(name)?.addEventListener('change', syncFromForm);
+  if (delay) formLookupTimer = setTimeout(() => void showVehicle({ make, model, year }, text), delay);
+  else void showVehicle({ make, model, year }, text);
 }
+
+window.addEventListener('acd:vehicle', event => {
+  const { source } = event.detail;
+  previewVehicleScope = undefined;
+  clearDiagnosis();
+  if (source === 'showroom') return;
+  showFormVehicle(source === 'form' ? 450 : 0);
+});
 
 for (const swatch of document.querySelectorAll('.swatch')) {
   swatch.addEventListener('click', () => {
     userColor = swatch.dataset.color;
     markSwatch(userColor);
+    if (currentModel) drawVehiclePreview(viewerPreview, { ...currentModel, color: userColor });
     viewer?.setColor(userColor, true);
+    applySketchfabPaint(inlineSession, userColor);
   });
 }
 
 const viewButtons = [...document.querySelectorAll('[data-view]')];
-function setView(mode) {
+function syncZoneButtons() {
+  for (const chip of document.querySelectorAll('.zone-chip[data-zone]')) {
+    chip.setAttribute('aria-pressed', String(chip.dataset.zone === viewer?.focusedZoneId));
+  }
+}
+
+function setView(mode, zoneId = null) {
   for (const button of viewButtons) button.setAttribute('aria-pressed', String(button.dataset.view === mode));
-  viewer?.setMode(mode);
+  viewer?.setMode(mode, zoneId);
+  if (viewer && inlineSketchfabSource(currentModel)) {
+    currentModel.localDiagnostic = Boolean(zoneId) || mode !== '3d';
+    syncInlineSketchfab();
+    renderModelInfo();
+  }
+  syncZoneButtons();
 }
 for (const button of viewButtons) button.addEventListener('click', () => setView(button.dataset.view));
+if (resetViewButton && viewer) {
+  resetViewButton.hidden = false;
+  resetViewButton.addEventListener('click', () => setView('3d'));
+}
 
-$('autorotate')?.addEventListener('change', event => viewer?.setAutoRotate(event.target.checked));
+autoRotate?.addEventListener('change', event => {
+  viewer?.setAutoRotate(event.target.checked);
+  syncSketchfabRotation();
+});
 
 function focusZone(zoneId) {
-  const internalZones = ['engine', 'gearbox', 'fuel', 'exhaust', 'battery', 'cooling'];
-  setView(zoneId === 'engine' || zoneId === 'cooling' ? 'engine' : internalZones.includes(zoneId) ? 'xray' : '3d');
-  stage?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  window.dispatchEvent(new Event('acd:open-3d'));
+  const internalZones = ['gearbox', 'fuel', 'exhaust', 'battery'];
+  const mode = zoneId === 'engine' || zoneId === 'cooling' ? 'engine' : internalZones.includes(zoneId) ? 'xray' : '3d';
+  setView(mode, zoneId);
+  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  stage?.scrollIntoView({ behavior, block: 'center' });
 }
 
 /* ------------------------------------------------------------------ Summary card */
 
 const summaryEmpty = $('summary-empty');
 const summaryContent = $('summary-content');
+const summaryArea = summaryContent?.closest('.summary');
+const assistantBar = $('ask-bar');
 
 function percentText(value) {
   return Number.isFinite(value) ? formatNumber(value, { style: 'percent', maximumFractionDigits: 0 }) : '—';
 }
 
-function mainFinding(result) {
-  const knowledge = result.knowledge?.[0];
+const findingRank = { low: 1, medium: 2, high: 3 };
+
+function assessDiagnosis(kind, result) {
+  const matches = result.knowledge || [];
+  const knowledge = matches.reduce((strongest, item) => (
+    !strongest || findingRank[item.level] > findingRank[strongest.level] ? item : strongest
+  ), null);
+  const reportedCode = kind === 'dtc' ? result : result.dtc;
+  const dtc = reportedCode?.found ? reportedCode : null;
   const candidate = result.candidates?.[0];
-  if (knowledge) {
-    const causes = (knowledge.causes || []).slice(0, 2).join('. ');
-    return { title: knowledge.title, text: causes || knowledge.system || '', level: knowledge.level };
+  const sufficient = Boolean(knowledge || dtc || (
+    candidate && result.confidence !== 'low' && result.health?.level !== 'unknown'
+  ));
+  const repair = sufficient ? result.repair : null;
+  const codeFirst = Boolean(dtc && (!knowledge || knowledge.level === 'low'));
+  const level = codeFirst ? 'medium' : knowledge?.level;
+  const drive = knowledge && repair?.drive && (level !== 'high' || repair.drive === 'no') ? repair.drive : null;
+  const zones = sufficient ? (result.zones || []).filter(zone => !reportedCode || dtc || zone.source !== reportedCode.code) : [];
+  return { knowledge, matches, dtc, candidate, sufficient, repair, codeFirst, level, drive, zones };
+}
+
+function appendSummaryFinding(parts, result, assessment) {
+  const { knowledge, dtc, candidate, sufficient, codeFirst, level } = assessment;
+  const lead = node('div', 'summary-lead');
+  if (!sufficient) {
+    const question = result.clarifications?.[0]?.prompt || T('summary_followup_question');
+    lead.append(node('h2', '', T('summary_insufficient')), node('p', '', question));
+    const clarify = node('button', 'text-button summary-clarify', T('summary_clarify'));
+    clarify.type = 'button';
+    clarify.addEventListener('click', () => {
+      const questionField = $('result-diagnosis')?.querySelector('.clarification-select');
+      if (questionField) {
+        questionField.focus();
+        return;
+      }
+      ACD.selectMode?.('symptoms');
+      $('symptoms-text')?.focus();
+    });
+    lead.append(clarify);
+    parts.push(lead);
+    return;
   }
-  if (candidate) return { title: candidate.label, text: candidate.description || '', level: result.health?.level };
-  return { title: result.title || result.code || T('report_result'), text: result.summary || result.description || '', level: result.found ? 'medium' : 'low' };
+
+  const pill = node('span', 'pill', level ? T('level_' + level) : T('summary_urgency_unknown'));
+  pill.dataset.level = level || 'unknown';
+  lead.dataset.level = pill.dataset.level;
+  const step = codeFirst ? T('summary_dtc_action', dtc.code) :
+    (knowledge || candidate)?.checks?.[0] || T('summary_followup_question');
+  lead.append(pill, node('h2', '', T('summary_next_step')), node('p', '', step));
+  parts.push(lead);
+
+  const cause = node('div', 'cause');
+  const finding = codeFirst ? dtc : knowledge || candidate;
+  const explanation = codeFirst ? dtc.summary :
+    knowledge ? knowledge.causes?.slice(0, 2).join('. ') || knowledge.system : candidate?.description;
+  cause.append(node('h3', '', finding.title || finding.label));
+  if (explanation) cause.append(node('p', '', explanation));
+  parts.push(cause);
 }
 
 function renderSummary() {
   if (!summaryContent) return;
-  const result = lastDiagnosis?.result;
-  if (!result) {
+  const mode = ACD.activeMode?.();
+  if (summaryArea) summaryArea.hidden = mode !== 'symptoms' && mode !== 'dtc';
+  if (assistantBar) assistantBar.hidden = !lastDiagnosis;
+  if (!lastDiagnosis) {
     summaryEmpty.hidden = false;
     summaryContent.hidden = true;
     return;
   }
   summaryEmpty.hidden = true;
   summaryContent.hidden = false;
-  const health = result.health;
-  const score = node('div', 'score');
-  score.append(node('b', '', health ? String(health.score) : '—'), node('span', '', '/ 100'));
-  const meter = node('div', 'meter');
-  meter.dataset.level = health?.level || 'attention';
-  const fill = node('i');
-  fill.style.width = '0';
-  meter.append(fill);
-  requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = `${health ? health.score : 0}%`; }));
-
-  const finding = mainFinding(result);
-  const cause = node('div', 'cause');
-  const level = health?.level || ({ high: 'urgent', medium: 'attention', low: 'attention' }[finding.level] || 'attention');
-  const pill = node('span', 'pill', T('health_' + level));
-  pill.dataset.level = level;
-  cause.append(pill, node('h2', '', finding.title));
-  if (finding.text) cause.append(node('p', '', finding.text));
+  const { kind, result } = lastDiagnosis;
+  const assessment = assessDiagnosis(kind, result);
+  const { matches, knowledge, candidate, sufficient, repair, drive, zones } = assessment;
+  const parts = [];
+  appendSummaryFinding(parts, result, assessment);
 
   const facts = node('dl', 'row3');
-  const candidate = result.candidates?.[0];
-  const repair = result.repair;
   for (const [label, value] of [
-    [T('summary_probability'), candidate ? percentText(Math.min(candidate.score, 0.99)) : '—'],
-    [T('summary_repair'), repair ? '≈ ' + compactTenge(repair.min_kzt, repair.max_kzt) : '—'],
-    [T('summary_drive'), repair ? T('drive_' + repair.drive) : '—'],
+    [T('summary_index'), sufficient && Number.isFinite(result.health?.score) ? `${formatNumber(result.health.score)} / 100` : null],
+    [T('summary_repair'), repair ? '≈ ' + compactTenge(repair.min_kzt, repair.max_kzt) : null],
+    [T('summary_drive'), drive ? T('drive_' + drive) : null],
   ]) {
+    if (!value) continue;
     const wrapper = node('div');
     wrapper.append(node('dt', '', label), node('dd', '', value));
     facts.append(wrapper);
   }
-
-  const parts = [score, meter, cause, facts];
-  const alternatives = [];
-  for (const match of (result.knowledge || []).slice(1, 3)) alternatives.push([match.title, match.urgency || '']);
-  for (const item of (result.candidates || []).slice(1, 3)) {
-    if (item.score >= 0.03) alternatives.push([item.label, percentText(item.score)]);
+  if (facts.childElementCount) parts.push(facts);
+  if (sufficient && candidate && Number.isFinite(candidate.score)) {
+    const confidence = node('dl', 'summary-confidence');
+    confidence.append(node('dt', '', T('summary_confidence')), node('dd', '', `${candidate.label} · ${percentText(candidate.score)}`));
+    parts.push(confidence);
   }
+
+  const alternatives = matches.filter(match => assessment.codeFirst || match !== knowledge).slice(0, 3);
   if (alternatives.length) {
     const list = node('ul', 'alt');
-    for (const [label, value] of alternatives.slice(0, 3)) {
+    for (const match of alternatives) {
       const row = node('li');
-      row.append(node('span', '', label), node('span', '', value));
+      row.append(node('span', '', match.title), node('span', '', match.urgency));
       list.append(row);
     }
     parts.push(node('p', 'alt-title', T('summary_alternatives')), list);
   }
-  const zones = result.zones || [];
   if (zones.length) {
     const chips = node('div', 'zone-chips');
     for (const zone of zones) {
       const chip = node('button', 'zone-chip', T('zone_' + zone.id));
       chip.type = 'button';
       chip.dataset.level = zone.level;
+      chip.dataset.zone = zone.id;
+      chip.setAttribute('aria-pressed', String(zone.id === viewer?.focusedZoneId));
       chip.title = T('level_' + zone.level);
       chip.addEventListener('click', () => focusZone(zone.id));
       chips.append(chip);
@@ -495,35 +884,44 @@ function renderSummary() {
 }
 
 window.addEventListener('acd:diagnosis', event => {
-  const { kind, result, record } = event.detail || {};
-  if (!result) return;
-  lastDiagnosis = { kind, result, record };
+  const { kind, result, record, output } = event.detail || {};
+  if (!result) {
+    clearDiagnosis();
+    return;
+  }
+  lastDiagnosis = { kind, result, record, output };
   renderSummary();
-  viewer?.setZones(result.zones || []);
+  syncDiagnosticZones();
 });
 
+function clearDiagnosis() {
+  lastDiagnosis = null;
+  renderSummary();
+  syncDiagnosticZones();
+}
+
+function syncDiagnosticZones() {
+  if (!viewer) return;
+  const scope = ACD.vehicle?.().scope;
+  if (previewVehicleScope === undefined || previewVehicleScope !== scope) {
+    viewer.setZones([]);
+  } else if (lastDiagnosis) {
+    viewer.setZones(assessDiagnosis(lastDiagnosis.kind, lastDiagnosis.result).zones);
+  } else {
+    const light = ACD.activeMode?.() === 'lights' && lightState.scope === scope ? selectedLight() : null;
+    viewer.setZones(light?.zone ? [{ id: light.zone, level: light.level }] : []);
+  }
+  syncZoneButtons();
+}
+
 /* Ask the AI mechanic from the summary column. */
-$('ask-bar')?.addEventListener('submit', event => {
+assistantBar?.addEventListener('submit', event => {
   event.preventDefault();
   const input = $('ask-input');
   const question = input.value.trim();
   if (!question || !ACD.askAssistant) return;
   ACD.askAssistant(question, lastDiagnosis?.record, lastDiagnosis?.result);
   input.value = '';
-});
-
-/* "New check" resets the symptom fields and brings the form into view. */
-$('new-check')?.addEventListener('click', () => {
-  if (location.hash && location.hash !== '#diagnosis') return;
-  for (const name of ['symptoms', 'additional', 'dtc']) {
-    const field = symptomsForm?.elements.namedItem(name);
-    if (field) field.value = '';
-  }
-  ACD.selectMode?.('symptoms');
-  requestAnimationFrame(() => {
-    document.querySelector('.diagnosis-tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    $('symptoms-text')?.focus({ preventScroll: true });
-  });
 });
 
 /* ------------------------------------------------------------------ VIN decoder */
@@ -547,6 +945,7 @@ vinForm?.addEventListener('submit', async event => {
     return;
   }
   try {
+    const requestId = vehicleRequest;
     const { result } = await getJson('/api/vin/' + encodeURIComponent(value));
     const facts = node('dl');
     for (const [label, data] of [
@@ -560,16 +959,23 @@ vinForm?.addEventListener('submit', async event => {
     }
     const parts = [facts];
     for (const warning of [result.warning, result.warning_make].filter(Boolean)) parts.push(node('p', 'is-warning', warning));
-    if (result.make) {
-      fillForm({ make: result.make, year: result.year });
+    if (result.needs_model) {
+      parts.push(node('p', '', T('vin_choose_model')));
+    } else if (result.supported === false) {
+      parts.push(node('p', 'is-warning', T('fleet_hint')));
+    } else if (result.make && requestId === vehicleRequest) {
+      const current = formVehicle();
+      const sameMake = sameVehicleText(current.make, result.make);
+      const sameYear = !result.year || sameVehicleText(current.year, result.year);
+      if (!sameMake || !sameYear) clearDiagnosis();
+      ACD.setShowroomVehicle?.({
+        make: result.make, model: sameMake ? current.model : '',
+        year: result.year || (sameMake ? current.year : ''), engine: sameMake && sameYear ? current.engine : '',
+      });
       parts.push(node('p', '', T('vin_applied')));
+      showFormVehicle();
     }
     vinResult.replaceChildren(...parts);
-    if (result.model3d) {
-      const text = [result.make, result.year].filter(Boolean).join(' ');
-      carQuery.value = text;
-      await applyModel(result.model3d, text);
-    }
   } catch (error) {
     vinResult.replaceChildren(node('p', 'is-error', error.message));
   }
@@ -579,8 +985,29 @@ vinForm?.addEventListener('submit', async event => {
 
 const lightsGrid = $('lights-grid');
 const lightsPhoto = $('lights-photo');
+const lightsPhotoResult = $('lights-photo-result');
 let lights = [];
-let lightState = { selected: null, matches: null, preview: null, busy: false };
+let photoRequest = 0;
+let lightsReady;
+let lightState = {};
+
+function blankLightState() {
+  return { scope: ACD.vehicle?.().scope, behavior: 'unspecified' };
+}
+
+function resetLightPhoto() {
+  ++photoRequest;
+  if (!lightsPhoto) return;
+  lightsPhoto.value = '';
+  const output = lightsPhoto.parentElement.querySelector('.file-name');
+  if (output) output.textContent = '';
+}
+
+window.addEventListener('acd:vehicle', () => {
+  resetLightPhoto();
+  lightState = blankLightState();
+  renderLightGrid();
+});
 
 function lightSvg(light, size = 48) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -608,6 +1035,15 @@ function lightText(light) {
   return light[lang()] || light.ru;
 }
 
+function selectedLight() {
+  const light = lights.find(item => item.id === lightState.selected);
+  if (light?.flashing && lightState.behavior === 'flashing') {
+    const flashing = light.flashing;
+    return { ...light, level: flashing.level, [lang()]: { ...lightText(light), ...lightText(flashing) } };
+  }
+  return light;
+}
+
 function renderLightGrid() {
   if (!lightsGrid) return;
   lightsGrid.replaceChildren(...lights.map(light => {
@@ -620,55 +1056,90 @@ function renderLightGrid() {
   }));
 }
 
-function selectLight(id, keepMatches = false) {
-  lightState = { ...lightState, selected: id, matches: keepMatches ? lightState.matches : null };
-  if (!keepMatches) lightState.preview = null;
+function selectLight(id, keepPhoto = false) {
+  if (!keepPhoto) resetLightPhoto();
+  lightState = { ...(keepPhoto ? lightState : blankLightState()), selected: id, behavior: 'unspecified' };
   renderLightGrid();
   ACD.renderCurrentResults?.();
-  const light = lights.find(item => item.id === id);
-  if (light?.zone) viewer?.setZones([{ id: light.zone, level: light.level }]);
+  $('light-result-title')?.focus();
+}
+
+function renderLightPhoto() {
+  if (!lightsPhotoResult) return;
+  if (lightState.busy) {
+    lightsPhotoResult.replaceChildren(node('p', 'hint', T('lights_reading')));
+    return;
+  }
+  if (lightState.photoError) {
+    lightsPhotoResult.replaceChildren(node('p', 'is-error', T('lights_photo_error')));
+    return;
+  }
+  if (!lightState.preview) {
+    lightsPhotoResult.replaceChildren();
+    return;
+  }
+  const image = node('img', 'photo-preview');
+  image.src = lightState.preview;
+  image.alt = '';
+  if (!lightState.matches?.length) {
+    lightsPhotoResult.replaceChildren(image, node('p', 'hint', T('lights_unrecognized')));
+    return;
+  }
+  const heading = node('h3', '', T('lights_matches'));
+  const row = node('div', 'light-matches');
+  for (const match of lightState.matches) {
+    const light = lights.find(item => item.id === match.id);
+    if (!light) continue;
+    const button = node('button', 'light-match');
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(lightState.selected === light.id));
+    button.append(lightIcon(light), node('span', '', lightText(light).name));
+    button.addEventListener('click', () => selectLight(light.id, true));
+    row.append(button);
+  }
+  lightsPhotoResult.replaceChildren(image, heading, node('p', 'hint', T('lights_photo_note')), row);
+}
+
+function lightBehavior() {
+  const label = node('label', 'light-behavior');
+  const select = node('select');
+  select.id = 'light-behavior';
+  for (const value of ['unspecified', 'steady', 'flashing']) {
+    select.add(new Option(T('lights_' + value), value));
+  }
+  select.value = lightState.behavior;
+  select.addEventListener('change', () => {
+    lightState.behavior = select.value;
+    ACD.renderCurrentResults?.();
+    $('light-behavior')?.focus({preventScroll: true});
+  });
+  label.append(node('span', '', T('lights_behavior')), select);
+  return label;
 }
 
 function renderLights(container) {
+  if (lightState.scope !== ACD.vehicle?.().scope) lightState = blankLightState();
+  renderLightPhoto();
+  syncDiagnosticZones();
   const body = node('div', 'output');
-  if (lightState.busy) {
-    ACD.showEmpty?.(container, T('lights_reading'), '', 'camera');
-    return;
-  }
-  if (lightState.preview || lightState.matches) {
-    const row = node('div', 'light-matches');
-    if (lightState.preview) {
-      const image = node('img', 'photo-preview');
-      image.src = lightState.preview;
-      image.alt = '';
-      body.append(image);
-    }
-    body.append(node('h4', '', T('lights_matches')));
-    for (const match of lightState.matches || []) {
-      const light = lights.find(item => item.id === match.id);
-      if (!light) continue;
-      const button = node('button', 'light-match');
-      button.type = 'button';
-      const svgWrap = lightIcon(light);
-      button.append(svgWrap, node('span', '', lightText(light).name), node('small', '', T('lights_similarity', percentText(match.score))));
-      button.addEventListener('click', () => selectLight(light.id, true));
-      row.append(button);
-    }
-    body.append(row, node('p', 'hint', T('lights_photo_note')));
-  }
-  const light = lights.find(item => item.id === lightState.selected);
+  const light = selectedLight();
   if (light) {
     const text = lightText(light);
     const detail = node('div', 'light-detail');
     const info = node('div');
-    const level = { high: 'urgent', medium: 'attention', low: 'attention' }[light.level] || 'attention';
-    const pill = node('span', 'pill', T('health_' + level));
-    pill.dataset.level = level;
-    info.append(pill, node('h3', '', text.name));
+    const pill = node('span', 'pill', T('level_' + light.level));
+    pill.dataset.level = light.level;
+    const title = node('h3', '', text.name);
+    title.id = 'light-result-title';
+    title.tabIndex = -1;
+    info.append(pill, title);
     if (light.zone) info.append(node('p', '', T('zone_' + light.zone)));
     detail.append(lightIcon(light), info);
-    body.append(detail, node('h4', '', T('lights_meaning')), node('p', '', text.meaning),
+    body.append(detail);
+    if (light.flashing) body.append(lightBehavior());
+    body.append(node('h4', '', T('lights_meaning')), node('p', '', text.meaning),
       node('h4', '', T('lights_action')), node('p', '', text.action));
+    if (light.flashing && lightState.behavior === 'unspecified') body.append(node('p', 'hint', T('lights_choose_behavior')));
     const actions = node('div', 'summary-actions');
     if (light.zone) {
       const show = node('button');
@@ -680,7 +1151,7 @@ function renderLights(container) {
     const ask = node('button');
     ask.type = 'button';
     ask.append(icon('message'), node('span', '', T('lights_ask')));
-    ask.addEventListener('click', () => ACD.askAssistant?.(`${text.name}: ${text.meaning} ${lang() === 'kk' ? 'Не істеу керек?' : 'Что делать?'}`));
+    ask.addEventListener('click', () => ACD.askAssistant?.(T('lights_ask_question', text.prompt || text.name)));
     actions.append(ask);
     body.append(actions);
   }
@@ -694,6 +1165,8 @@ ACD.renderLights = renderLights;
 
 /* Photo matching: compare the colour and the shape of the brightest region with reference icons. */
 const MASK = 32;
+const PHOTO_MIN_SHAPE = 0.55;
+const PHOTO_MIN_MATCH = 0.58;
 
 function maskFromCanvas(context, size, isOn) {
   const { data } = context.getImageData(0, 0, size, size);
@@ -709,7 +1182,7 @@ function maskFromCanvas(context, size, isOn) {
       }
     }
   }
-  if (xs.length < 6) return null;
+  if (xs.length < 6 || xs.length > size * size * 0.8) return null;
   // A robust bounding box: stray reflections at the edges should not stretch the icon.
   xs.sort((a, b) => a - b);
   ys.sort((a, b) => a - b);
@@ -774,12 +1247,12 @@ function loadImage(source) {
   });
 }
 
-let templates = null;
+let lightTemplateRequest;
 async function lightTemplates() {
-  if (templates) return templates;
+  await lightsReady;
+  if (lightTemplateRequest) return lightTemplateRequest;
   const size = 96;
-  templates = [];
-  for (const light of lights) {
+  lightTemplateRequest = Promise.all(lights.map(async light => {
     const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="${size}" height="${size}" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${light.svg.replace(/'/g, '"')}</svg>`;
     const image = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup));
     const canvas = document.createElement('canvas');
@@ -788,9 +1261,12 @@ async function lightTemplates() {
     context.fillStyle = '#000';
     context.fillRect(0, 0, size, size);
     context.drawImage(image, 0, 0, size, size);
-    templates.push({ id: light.id, color: light.color, mask: maskFromCanvas(context, size, r => r > 110) });
-  }
-  return templates;
+    return { id: light.id, color: light.color, mask: maskFromCanvas(context, size, r => r > 110) };
+  })).catch(error => {
+    lightTemplateRequest = undefined;
+    throw error;
+  });
+  return lightTemplateRequest;
 }
 
 function hueFamily(r, g, b) {
@@ -838,10 +1314,11 @@ async function recognisePhoto(file) {
     const bright = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b >= threshold;
     const mask = (detected && maskFromCanvas(context, size, coloured)) || maskFromCanvas(context, size, bright);
     const references = await lightTemplates();
-    const matches = references.map(reference => {
+    const matches = references.flatMap(reference => {
       const shape = mask && reference.mask ? cosine(mask, reference.mask) : 0;
       const colorScore = !detected ? 0.5 : detected === reference.color || (detected === 'green' && reference.color === 'blue') ? 1 : 0;
-      return { id: reference.id, score: Math.max(0, Math.min(1, 0.7 * shape + 0.3 * colorScore)) };
+      const score = 0.7 * shape + 0.3 * colorScore;
+      return shape >= PHOTO_MIN_SHAPE && score >= PHOTO_MIN_MATCH ? [{ id: reference.id, score }] : [];
     }).sort((a, b) => b.score - a.score).slice(0, 3);
     return { preview, matches };
   } finally {
@@ -853,18 +1330,20 @@ lightsPhoto?.addEventListener('change', async () => {
   const file = lightsPhoto.files?.[0];
   const output = lightsPhoto.parentElement.querySelector('.file-name');
   if (output) output.textContent = file ? file.name : '';
-  if (!file) return;
-  lightState = { ...lightState, busy: true };
+  const request = ++photoRequest;
+  lightState = { ...blankLightState(), busy: Boolean(file) };
+  const scope = lightState.scope;
+  renderLightGrid();
   ACD.renderCurrentResults?.();
+  if (!file) return;
   try {
     const { preview, matches } = await recognisePhoto(file);
-    lightState = { selected: matches[0]?.id || null, matches, preview, busy: false };
-    renderLightGrid();
-    const light = lights.find(item => item.id === lightState.selected);
-    if (light?.zone) viewer?.setZones([{ id: light.zone, level: light.level }]);
+    if (request !== photoRequest || scope !== ACD.vehicle?.().scope) return;
+    lightState = { ...blankLightState(), matches, preview };
   } catch (error) {
+    if (request !== photoRequest || scope !== ACD.vehicle?.().scope) return;
     console.warn('Photo could not be read', error);
-    lightState = { ...lightState, busy: false, matches: [], preview: null };
+    lightState = { ...blankLightState(), photoError: true };
   }
   ACD.renderCurrentResults?.();
 });
@@ -887,10 +1366,15 @@ let garageVehicles = [];
 let serviceVehicleId = null;
 let serviceStatus = null;
 let serviceMessage = null;
+let serviceRead = 0;
+let serviceLoading = false;
+let serviceDraft = null;
+const serviceWrites = new Set();
 
 function vehicleLabel(profile) {
   const { make, model, year } = profile.vehicle || {};
-  return [profile.name, [make, model].filter(Boolean).join(' '), year].filter(Boolean).join(' · ');
+  const modelName = [make, model].filter(Boolean).join(' ');
+  return [...new Set([profile.name, modelName, year].filter(Boolean))].join(' · ');
 }
 
 function serviceLeftText(item) {
@@ -911,10 +1395,13 @@ function renderService() {
   const vehicleField = node('label');
   vehicleField.append(node('span', '', T('service_vehicle')));
   const select = node('select');
+  const restoreSelectionFocus = document.activeElement?.id === 'service-vehicle-select';
+  select.id = 'service-vehicle-select';
   for (const profile of garageVehicles) select.append(new Option(vehicleLabel(profile), profile.id));
   select.value = String(serviceVehicleId);
   select.addEventListener('change', () => {
     serviceVehicleId = Number(select.value);
+    serviceDraft = null;
     serviceMessage = null;
     void loadService();
   });
@@ -927,20 +1414,31 @@ function renderService() {
   mileage.max = '2000000';
   mileage.inputMode = 'numeric';
   mileage.name = 'mileage';
-  mileage.value = serviceStatus?.mileage_km ?? '';
+  const status = serviceStatus?.garage_id === serviceVehicleId ? serviceStatus : null;
+  const id = status?.garage_id;
+  const busy = !status || serviceLoading || serviceWrites.has(id);
+  mileage.value = status?.mileage_km ?? '';
+  mileage.disabled = busy;
   mileageField.append(mileage);
   const save = node('button', 'primary', T('service_save'));
   save.type = 'submit';
+  save.disabled = busy;
   toolbar.append(vehicleField, mileageField, save);
   toolbar.addEventListener('submit', event => {
     event.preventDefault();
-    if (mileage.value === '') return;
-    void updateService({ mileage: Number(mileage.value) });
+    if (mileage.value === '' || busy) return;
+    void updateService(id, { mileage: Number(mileage.value) });
   });
   const parts = [toolbar];
-  if (serviceStatus?.items) {
+  if (serviceLoading) {
+    const loading = node('p', 'service-message', T('service_loading'));
+    loading.setAttribute('role', 'status');
+    parts.push(loading);
+  }
+  if (status?.items) {
+    if (status.log?.length) parts.push(serviceLog(status));
     const listNode = node('ul', 'service-list');
-    for (const item of serviceStatus.items) {
+    for (const item of status.items) {
       const row = node('li', 'service-item');
       row.dataset.status = item.status;
       const head = node('div', 'service-item-head');
@@ -948,73 +1446,172 @@ function renderService() {
       chip.dataset.status = item.status;
       head.append(node('h3', '', item[lang()] || item.ru), chip);
       row.append(head, node('p', 'service-left', serviceLeftText(item)), node('p', '', T('service_every', formatNumber(item.interval_km), formatNumber(item.interval_months))));
-      if (item.last_km !== null || item.done_on) {
-        const last = [Number.isFinite(item.last_km) ? formatNumber(item.last_km) + ' км' : '', item.done_on ? new Date(item.done_on).toLocaleDateString(locale()) : ''].filter(Boolean).join(', ');
-        row.append(node('p', '', T('service_last', last)));
-      }
-      const done = node('button', 'secondary', T('service_done'));
+      const last = serviceWhen(item.last_km, item.done_on);
+      if (last) row.append(node('p', '', T('service_last', last)));
+      const done = node('button', 'secondary', T('service_record_work'));
       done.type = 'button';
+      done.disabled = busy;
+      done.setAttribute('aria-expanded', String(serviceDraft?.item === item.id));
       done.addEventListener('click', () => {
-        const payload = { item: item.id, done_on: new Date().toISOString().slice(0, 10) };
-        if (Number.isFinite(serviceStatus.mileage_km)) payload.km = serviceStatus.mileage_km;
-        void updateService(payload);
+        if (busy || id !== serviceVehicleId) return;
+        serviceDraft = { item: item.id, done_on: localServiceDate(), km: '' };
+        serviceMessage = null;
+        renderService();
+        serviceBody.querySelector('.service-work-form [name="done_on"]')?.focus();
       });
-      row.append(done);
+      if (serviceDraft?.item === item.id) row.append(serviceWorkForm(id, busy));
+      else row.append(done);
       listNode.append(row);
     }
     parts.push(listNode);
   }
-  if (serviceMessage) parts.push(node('p', 'service-message' + (serviceMessage.error ? ' is-error' : ''), serviceMessage.text));
+  if (serviceMessage) {
+    const message = node('p', 'service-message' + (serviceMessage.error ? ' is-error' : ''), serviceMessage.text);
+    message.setAttribute('role', serviceMessage.error ? 'alert' : 'status');
+    parts.splice(1, 0, message);
+  }
   serviceBody.replaceChildren(...parts);
+  if (restoreSelectionFocus) select.focus({ preventScroll: true });
+}
+
+function localServiceDate() {
+  const now = new Date();
+  const digits = value => String(value).padStart(2, '0');
+  return [now.getFullYear(), digits(now.getMonth() + 1), digits(now.getDate())].join('-');
+}
+
+function serviceWhen(km, date) {
+  return [
+    Number.isFinite(km) ? formatNumber(km) + ' км' : '',
+    date ? new Date(date + 'T00:00:00').toLocaleDateString(locale()) : '',
+  ].filter(Boolean).join(' · ');
+}
+
+function serviceLog(status) {
+  const section = node('details', 'service-log');
+  const items = new Map(status.items.map(item => [item.id, item]));
+  const entries = node('ul');
+  for (const entry of status.log) {
+    const work = items.get(entry.item);
+    const line = node('li');
+    line.append(node('strong', '', work?.[lang()] || work?.ru || entry.item));
+    const when = serviceWhen(entry.km, entry.done_on);
+    if (when) line.append(node('span', '', when));
+    entries.append(line);
+  }
+  section.append(node('summary', '', T('service_log')), entries);
+  return section;
+}
+
+function serviceWorkForm(id, busy) {
+  const form = node('form', 'form service-work-form');
+  const draft = serviceDraft;
+  const group = node('fieldset');
+  group.disabled = busy;
+  const fields = node('div', 'field-grid');
+  for (const [name, type, label] of [
+    ['done_on', 'date', 'service_work_date'], ['km', 'number', 'service_work_km']
+  ]) {
+    const field = node('label', '', T(label));
+    const input = node('input');
+    input.type = type;
+    input.name = name;
+    input.value = draft[name];
+    if (name === 'done_on') {
+      input.required = true;
+      input.max = localServiceDate();
+    } else {
+      input.min = '0';
+      input.max = '2000000';
+      input.inputMode = 'numeric';
+    }
+    input.addEventListener('input', () => { draft[name] = input.value; });
+    field.append(input);
+    fields.append(field);
+  }
+  const actions = node('div', 'garage-vehicle-actions');
+  const save = node('button', 'primary', T('service_save_work'));
+  save.type = 'submit';
+  const cancel = node('button', 'text-button', T('garage_cancel'));
+  cancel.type = 'button';
+  cancel.addEventListener('click', () => {
+    serviceDraft = null;
+    renderService();
+  });
+  actions.append(save, cancel);
+  group.append(fields, actions);
+  form.append(group);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!busy && id === serviceVehicleId && serviceDraft === draft) void updateService(id, { ...draft });
+  });
+  return form;
 }
 
 async function loadService() {
-  if (!serviceVehicleId) {
+  const request = ++serviceRead;
+  const id = serviceVehicleId;
+  serviceLoading = Boolean(id);
+  if (serviceStatus?.garage_id !== id) serviceStatus = null;
+  renderService();
+  if (!id) {
     serviceStatus = null;
-    renderService();
     return;
   }
   try {
-    const { result } = await getJson(`/api/garage/${serviceVehicleId}/service`);
+    const { result } = await getJson(`/api/garage/${id}/service`);
+    if (request !== serviceRead || id !== serviceVehicleId) return;
     serviceStatus = result;
   } catch (error) {
+    if (request !== serviceRead || id !== serviceVehicleId) return;
     serviceStatus = null;
     serviceMessage = { error: true, text: error.message };
+  } finally {
+    if (request === serviceRead && id === serviceVehicleId) {
+      serviceLoading = false;
+      renderService();
+    }
   }
-  renderService();
 }
 
-async function updateService(payload) {
+async function updateService(id, payload) {
+  if (!id || id !== serviceVehicleId || serviceStatus?.garage_id !== id || serviceLoading || serviceWrites.has(id)) return;
+  serviceWrites.add(id);
+  serviceMessage = null;
+  renderService();
   try {
-    const { result } = await getJson(`/api/garage/${serviceVehicleId}/service`, {
+    const { result } = await getJson(`/api/garage/${id}/service`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
     });
-    serviceStatus = result;
-    serviceMessage = null;
+    if (id === serviceVehicleId) {
+      ++serviceRead;
+      serviceLoading = false;
+      serviceStatus = result;
+      if (payload.item) serviceDraft = null;
+      serviceMessage = { error: false, text: T('service_saved') };
+    }
   } catch (error) {
-    serviceMessage = { error: true, text: error.message };
+    if (id === serviceVehicleId) serviceMessage = { error: true, text: error.message };
+  } finally {
+    serviceWrites.delete(id);
+    if (id === serviceVehicleId) renderService();
   }
-  renderService();
 }
 
 function onGarage(detail) {
   const { vehicles = [], activeId } = detail || {};
   garageVehicles = vehicles;
-  if (!vehicles.some(profile => profile.id === serviceVehicleId)) {
-    serviceVehicleId = activeId || vehicles[0]?.id || null;
+  const requested = activeId !== activeGarageId && vehicles.some(profile => profile.id === activeId)
+    ? activeId : serviceVehicleId;
+  activeGarageId = activeId;
+  const id = vehicles.some(profile => profile.id === requested) ? requested : vehicles[0]?.id ?? null;
+  if (id !== serviceVehicleId) {
+    serviceVehicleId = id;
+    serviceDraft = null;
+    serviceMessage = null;
     void loadService();
-  } else renderService();
-  if (activeId !== activeGarageId) {
-    activeGarageId = activeId;
-    const profile = vehicles.find(item => item.id === activeId);
-    if (profile) {
-      serviceVehicleId = profile.id;
-      void loadService();
-      const { make, model, year } = profile.vehicle || {};
-      const text = [make, model, year].filter(Boolean).join(' ');
-      carQuery.value = text;
-      void showVehicle({ make, model, year }, text);
-    }
+  } else {
+    renderService();
   }
 }
 window.addEventListener('acd:garage', event => onGarage(event.detail));
@@ -1023,15 +1620,15 @@ window.addEventListener('acd:garage', event => onGarage(event.detail));
 
 function printReport() {
   const report = $('print-report');
-  if (!report) return;
-  const result = lastDiagnosis?.result;
+  if (!report || !lastDiagnosis) return;
+  const { kind, result, record, output } = lastDiagnosis;
   const header = node('header');
   header.append(node('h1', '', `AI Car Doctor · ${T('report_title')}`), node('span', '', new Date().toLocaleString(locale())));
   const parts = [header];
-  const vehicle = formVehicle();
+  const vehicle = record?.vehicle || formVehicle();
   const vehicleText = [vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(' ') || carTitle.textContent;
   parts.push(node('h2', '', `${T('report_vehicle')}: ${vehicleText}`));
-  if (viewer) {
+  if (viewer && previewVehicleScope !== undefined && previewVehicleScope === ACD.vehicle?.().scope && !showingInlineSketchfab()) {
     const image = node('img');
     image.src = viewer.snapshot();
     image.alt = '';
@@ -1041,24 +1638,26 @@ function printReport() {
     parts.push(node('p', '', T('report_empty')));
   } else {
     const facts = node('dl');
-    const repair = result.repair;
+    const { sufficient, level, repair, drive, zones } = assessDiagnosis(kind, result);
+    const state = sufficient ? T(level ? 'level_' + level : 'summary_urgency_unknown') : T('summary_insufficient');
     for (const [label, value] of [
-      [T('summary_state'), result.health ? `${result.health.score} / 100 · ${T('health_' + result.health.level)}` : '—'],
-      [T('summary_repair'), repair ? `${formatNumber(repair.min_kzt)}–${formatNumber(repair.max_kzt)} ₸` : '—'],
-      [T('summary_drive'), repair ? T('drive_' + repair.drive) : '—'],
+      [T('summary_state'), state],
+      [T('summary_index'), sufficient && Number.isFinite(result.health?.score) ? `${formatNumber(result.health.score)} / 100` : null],
+      [T('summary_repair'), repair ? `${formatNumber(repair.min_kzt)}–${formatNumber(repair.max_kzt)} ₸` : null],
+      [T('summary_drive'), drive ? T('drive_' + drive) : null],
     ]) {
+      if (!value) continue;
       const wrapper = node('div');
       wrapper.append(node('dt', '', label), node('dd', '', value));
       facts.append(wrapper);
     }
     parts.push(facts);
-    if (result.zones?.length) {
+    if (zones.length) {
       parts.push(node('h2', '', T('report_findings')));
       const list = node('ul');
-      for (const zone of result.zones) list.append(node('li', '', `${T('zone_' + zone.id)}: ${T('level_' + zone.level)}${zone.source ? ` (${zone.source})` : ''}`));
+      for (const zone of zones) list.append(node('li', '', `${T('zone_' + zone.id)}: ${T('level_' + zone.level)}${zone.source ? ` (${zone.source})` : ''}`));
       parts.push(list);
     }
-    const output = $('result-diagnosis')?.querySelector('.output');
     if (output) {
       parts.push(node('h2', '', T('report_result')));
       const copy = output.cloneNode(true);
@@ -1138,6 +1737,7 @@ $('install-app')?.addEventListener('click', async () => {
 /* ------------------------------------------------------------------ Language & start-up */
 
 window.addEventListener('acd:language', () => {
+  renderCarSearchError();
   renderModelInfo();
   renderSummary();
   renderLightGrid();
@@ -1152,16 +1752,34 @@ window.addEventListener('hashchange', () => {
 const garageState = ACD.garage?.();
 if (garageState?.status === 'ready') onGarage(garageState);
 const initial = formVehicle();
-if (activeGarageId) {
-  // The active garage car is already shown by onGarage().
-} else if (initial.make) {
-  const text = [initial.make, initial.model, initial.year].filter(Boolean).join(' ');
-  carQuery.value = text;
-  void showVehicle(initial, text);
+const firstVisit = !storage(introKey);
+if (firstVisit) storage(introKey, '1');
+if (initial.make || initial.model) {
+  showFormVehicle();
 } else {
-  const saved = storage(queryKey) || 'BMW 528i F10 2014';
-  carQuery.value = saved;
-  void showVehicle({ q: saved }, saved);
+  const saved = garageState?.activeId ? null : storage(queryKey);
+  const query = saved || defaultCarQuery;
+  carQuery.value = query;
+  let onReady;
+  const pendingIntro = new AbortController();
+  if (firstVisit && storage(introKey) && !garageState?.activeId && viewer &&
+      !viewer.reducedMotion.matches && !document.hidden && ['', '#diagnosis'].includes(location.hash)) {
+    const cancel = () => pendingIntro.abort();
+    const options = { capture: true, signal: pendingIntro.signal };
+    document.addEventListener('pointerdown', cancel, options);
+    document.addEventListener('keydown', cancel, options);
+    document.addEventListener('visibilitychange', cancel, options);
+    window.addEventListener('hashchange', cancel, options);
+    onReady = readyViewer => {
+      if (pendingIntro.signal.aborted || ACD.garage?.()?.activeId) return;
+      pendingIntro.abort();
+      playF10Drift(readyViewer, $('drift-intro'));
+    };
+  }
+  void showVehicle({ q: query }, query, {
+    useInDiagnosis: Boolean(saved), restoring: Boolean(saved), onReady,
+  }).finally(() => pendingIntro.abort());
 }
-void loadLights();
+lightsReady = loadLights();
 if (!garageVehicles.length) renderService();
+ACD.renderCurrentResults?.();

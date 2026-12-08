@@ -1,0 +1,41 @@
+{
+  "status": "ok",
+  "uid": "da7dc289aeee4c8590762a1218b1bc6d",
+  "title": "2018 Mercedes Benz E63 AMG S Wagon",
+  "author": "SINNIK",
+  "author_url": "https://sketchfab.com/sinnik",
+  "license": "CC Attribution",
+  "license_url": "",
+  "url": "https://sketchfab.com/3d-models/none-da7dc289aeee4c8590762a1218b1bc6d",
+  "faces": 379940,
+  "size": 22311544,
+  "source": "Objaverse 1.0 (allenai/objaverse)",
+  "downloaded": 1796594239.2699184,
+  "choice": 0,
+  "candidates": [
+    {
+      "uid": "da7dc289aeee4c8590762a1218b1bc6d",
+      "name": "2018 Mercedes Benz E63 AMG S Wagon",
+      "author": "SINNIK",
+      "author_url": "https://sketchfab.com/sinnik",
+      "license": "CC Attribution",
+      "license_url": "",
+      "url": "https://sketchfab.com/3d-models/none-da7dc289aeee4c8590762a1218b1bc6d",
+      "faces": 379940,
+      "size": 22311544,
+      "likes": 157,
+      "categories": [
+        "cars-vehicles",
+        "science-technology"
+      ],
+      "score": 91.0,
+      "path": "glbs/000-093/da7dc289aeee4c8590762a1218b1bc6d.glb"
+    }
+  ],
+  "flip": false,
+  "queries": [
+    "mercedes e class w213",
+    "mercedes benz e63 amg 2018",
+    "mercedes w213"
+  ]
+}

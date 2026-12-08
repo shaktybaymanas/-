@@ -1,0 +1,54 @@
+{
+  "status": "ok",
+  "uid": "119c5e10733142b197aa53b86f6aeb04",
+  "title": "Mercedes E Class W212",
+  "author": "Peter_D",
+  "author_url": "https://sketchfab.com/better_peter",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/none-119c5e10733142b197aa53b86f6aeb04",
+  "faces": 362868,
+  "size": 37334564,
+  "source": "Objaverse 1.0 (allenai/objaverse)",
+  "downloaded": 1796379244.7183795,
+  "choice": 1,
+  "candidates": [
+    {
+      "uid": "9b70707fd2304f578175158564719c5d",
+      "name": "Mercedes-Benz E-Class (W212)",
+      "author": "Savelliy 07",
+      "author_url": "https://sketchfab.com/savelliy07",
+      "license": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/none-9b70707fd2304f578175158564719c5d",
+      "faces": 204662,
+      "size": 14874428,
+      "likes": 43,
+      "categories": [
+        "cars-vehicles"
+      ],
+      "score": 93.14,
+      "path": "glbs/000-069/9b70707fd2304f578175158564719c5d.glb"
+    },
+    {
+      "uid": "119c5e10733142b197aa53b86f6aeb04",
+      "name": "Mercedes E Class W212",
+      "author": "Peter_D",
+      "author_url": "https://sketchfab.com/better_peter",
+      "license": "CC Attribution",
+      "url": "https://sketchfab.com/3d-models/none-119c5e10733142b197aa53b86f6aeb04",
+      "faces": 362868,
+      "size": 83074400,
+      "likes": 469,
+      "categories": [
+        "cars-vehicles"
+      ],
+      "score": 76.0,
+      "path": "glbs/000-132/119c5e10733142b197aa53b86f6aeb04.glb"
+    }
+  ],
+  "flip": false,
+  "queries": [
+    "mercedes e class w212",
+    "mercedes benz w212",
+    "mercedes e63 amg w212"
+  ]
+}

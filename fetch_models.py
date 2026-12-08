@@ -23,11 +23,11 @@ def main(filters: list[str]) -> int:
     found = 0
     for entry in entries:
         name = f"{entry['make']} {entry['model']} {entry['generation']}"
-        if model_library.stored(entry["id"]):
+        want = car3d.library_request(make=entry["make"], model=entry["generation"])
+        if want is None or model_library.stored(entry["id"]):
             print(f"есть      {name}")
             found += 1
             continue
-        want = model_library.wanted({**entry, "key": entry["id"]}, make_aliases=car3d.catalog()["make_aliases"])
         try:
             saved = model_library.fetch(want, cache, report=lambda **state: print(
                 f"\r  {state.get('state')} {state.get('done', 0) // 1048576} МБ", end="", flush=True))

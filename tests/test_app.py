@@ -20,12 +20,12 @@ class ApiTest(unittest.TestCase):
         self.client = create_app(self.config).test_client()
 
     def test_history_persists_across_app_instances(self):
-        response = self.client.post("/api/dtc", json={"code": " p0301 ", "make": "Hyundai", "year": "2024"})
+        response = self.client.post("/api/dtc", json={"code": " p0301 ", "make": "BMW", "year": "2024"})
         self.assertEqual(response.status_code, 200, response.get_json())
         payload = response.get_json()
         self.assertEqual(payload["result"]["code"], "P0301")
         self.assertTrue(payload["result"]["found"])
-        self.assertEqual(payload["record"]["vehicle"], {"make": "Hyundai", "year": 2024})
+        self.assertEqual(payload["record"]["vehicle"], {"make": "BMW", "year": 2024})
         restarted = create_app(self.config).test_client()
         self.assertEqual(restarted.get("/api/history").get_json()["items"], [payload["record"]])
 
@@ -43,19 +43,118 @@ class ApiTest(unittest.TestCase):
                 self.assertTrue(response.get_json()["error"])
         self.assertEqual(self.client.get("/api/history").get_json()["items"], [])
 
-    def test_catalog_suggests_models_and_accepts_unlisted_vehicles(self):
+    def test_legacy_diagnosis_does_not_report_full_health_for_unknown_evidence(self):
+        payload = self.client.post("/api/diagnose", json={"symptoms": "Машина ведёт себя странно."}).get_json()
+        old_result = {**payload["result"], "health": {"score": 100, "level": "good", "reasons": []}}
+        with closing(sqlite3.connect(self.config["DATABASE"])) as connection, connection:
+            connection.execute("UPDATE history SET result_json = ? WHERE id = ?",
+                               (json.dumps(old_result), payload["record"]["id"]))
+        restored = self.client.get("/api/history").get_json()["items"][0]
+        self.assertEqual(restored["result"]["health"]["level"], "unknown")
+        self.assertIsNone(restored["result"]["health"]["score"])
+
+    def test_catalog_limits_the_fleet_and_accepts_unlisted_supported_trims(self):
         catalog = self.client.get("/api/catalog").get_json()
         makes = {item["make"]: item["models"] for item in catalog["vehicles"]}
+        self.assertEqual(set(makes), {"BMW", "Mercedes-Benz", "Ford", "Lexus", "Porsche"})
         self.assertIn("M5 F90", makes["BMW"])
-        self.assertGreater(catalog["stats"]["models"], 300)
+        self.assertEqual(makes["Ford"], ["Mustang"])
+        self.assertEqual(makes["Lexus"], ["IS F", "LFA"])
+        self.assertEqual(makes["Porsche"], ["911 Turbo S", "Carrera GT"])
+        self.assertTrue({"3 Series F30", "5 Series G30", "5 Series G60", "X3 G01"}.isdisjoint(makes["BMW"]))
+        self.assertTrue({"C-Class W206", "E-Class W214"}.isdisjoint(makes["Mercedes-Benz"]))
+        self.assertEqual(catalog["stats"]["models"], sum(map(len, makes.values())))
         self.assertGreater(catalog["stats"]["symptom_groups"], 20)
         response = self.client.post("/api/diagnose", json={
-            "make": "My custom build", "symptoms": "Двигатель перегревается, из-под капота идёт пар",
+            "make": "BMW", "model": "Track build", "symptoms": "Двигатель перегревается, из-под капота идёт пар",
         })
         self.assertEqual(response.status_code, 200, response.get_json())
         report = response.get_json()
-        self.assertEqual(report["record"]["vehicle"]["make"], "My custom build")
+        self.assertEqual(report["record"]["vehicle"], {"make": "BMW", "model": "Track build"})
         self.assertEqual(report["result"]["knowledge"][0]["level"], "high")
+
+    def test_unsupported_vehicles_cannot_create_checks_or_garage_entries(self):
+        unsupported = [
+            {"make": "Toyota", "model": "Camry XV70"},
+            {"make": "Ford", "model": "Transit"},
+            {"make": "Форд", "model": "Mustang Mach-E"},
+            {"make": "Ford"},
+            {"make": "Lexus", "model": "IS F Sport"},
+            {"make": "Porsche", "model": "911 GT3"},
+            {"make": "БМВ", "model": "Ф-30"},
+            {"make": "BMW", "model": "X3", "year": 2022},
+            {"make": "Мерс", "model": "E-Class", "year": "2024"},
+        ]
+        for vehicle in unsupported:
+            with self.subTest(vehicle=vehicle):
+                for route, extra in (("/api/diagnose", {"symptoms": "Горит Check Engine"}),
+                                     ("/api/dtc", {"code": "P0301"}),
+                                     ("/api/garage", {})):
+                    response = self.client.post(route, json={**vehicle, **extra})
+                    self.assertEqual(response.status_code, 400, response.get_json())
+        self.assertEqual(self.client.get("/api/history").get_json()["items"], [])
+        self.assertEqual(self.client.get("/api/garage").get_json()["vehicles"], [])
+        mustang = self.add_garage_car(make="Ford", model="Mustang", year=2020)
+        self.assertEqual(mustang["vehicle"], {"make": "Ford", "model": "Mustang", "year": 2020})
+        patch = self.client.patch(f"/api/garage/{mustang['id']}", json={"make": "Ford", "model": "Transit"})
+        self.assertEqual(patch.status_code, 400)
+        self.assertEqual(self.client.get("/api/garage").get_json()["vehicles"], [mustang])
+        anonymous = self.client.post("/api/dtc", json={"code": "P0301"})
+        self.assertEqual(anonymous.status_code, 200)
+        self.assertEqual(anonymous.get_json()["record"]["vehicle"], {})
+
+    def test_old_unsupported_garage_and_history_stay_out_of_api_results(self):
+        allowed = self.client.post("/api/dtc", json={"code": "P0301", "make": "BMW"}).get_json()["record"]
+        old_key = '["toyota","camry","",""]'
+        old_vehicle = '{"make":"Toyota","model":"Camry"}'
+        excluded_key = '["bmw","5 series g30","2022",""]'
+        excluded_vehicle = '{"make":"BMW","model":"5 Series G30","year":2022}'
+        with closing(sqlite3.connect(self.config["DATABASE"])) as connection, connection:
+            garage_id = connection.execute(
+                "INSERT INTO garage (name, vehicle_key, vehicle_json) VALUES (?, ?, ?)",
+                ("Сохранилась от прежней версии", old_key, old_vehicle),
+            ).lastrowid
+            connection.executemany("""
+                INSERT INTO history (kind, created_at, vehicle_key, vehicle_json, input_json, result_json, garage_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, [
+                    ("dtc", "2026-01-01T00:00:00+00:00", old_key, old_vehicle, '{"code":"P0301"}',
+                     '{"code":"P0301","found":true}', garage_id if index % 2 else None)
+                    for index in range(51)
+                ])
+            old_id = connection.execute("SELECT MAX(id) FROM history").fetchone()[0]
+            removed_garage = connection.execute(
+                "INSERT INTO garage (name, vehicle_key, vehicle_json) VALUES (?, ?, ?)",
+                ("Ранее сохранённый G30", excluded_key, excluded_vehicle),
+            ).lastrowid
+            removed_check = connection.execute("""
+                INSERT INTO history (kind, created_at, vehicle_key, vehicle_json, input_json, result_json, garage_id)
+                VALUES ('dtc', ?, ?, ?, '{}', '{}', ?)
+                """, ("2026-01-01T00:00:00+00:00", excluded_key, excluded_vehicle, removed_garage)).lastrowid
+
+        self.assertEqual(self.client.get("/api/garage").get_json(), {"vehicles": [], "archived": []})
+        self.assertEqual(self.client.get("/api/history").get_json()["items"], [allowed])
+        self.assertEqual(self.client.get(f"/api/history/{old_id}").status_code, 404)
+        self.assertEqual(self.client.get(f"/api/history/{removed_check}").status_code, 404)
+        self.assertEqual(self.client.get(f"/api/history?garage_id={removed_garage}").status_code, 400)
+        self.assertEqual(self.client.get(f"/api/garage/{garage_id}/service").status_code, 400)
+        self.assertEqual(self.client.get(f"/api/history?garage_id={garage_id}").status_code, 400)
+        self.assertNotEqual(self.client.post(f"/api/history/{old_id}/outcome", json={"cause": "Уточнено"}).status_code, 200)
+        with closing(sqlite3.connect(self.config["DATABASE"])) as connection:
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM history").fetchone()[0], 53)
+
+    def test_eda_reports_data_for_the_deployed_model_in_both_languages(self):
+        response = self.client.get("/api/model/eda")
+        self.assertEqual(response.status_code, 200, response.get_json())
+        report = response.get_json()["result"]
+        model = self.client.get("/api/model").get_json()["result"]
+        self.assertEqual(report["status"], "ready")
+        self.assertEqual(report["total"], sum(model[f"{split}_size"] for split in ("train", "validation", "test")))
+        self.assertEqual([category["id"] for category in report["classes"]],
+                         [category["id"] for category in model["classes"]])
+        translated = self.client.get("/api/model/eda", headers={"Accept-Language": "kk-KZ"}).get_json()["result"]
+        self.assertEqual(translated["total"], report["total"])
+        self.assertEqual(translated["classes"][0]["label"], "Тежеу жүйесі")
 
     def test_kazakh_symptoms_and_history_in_both_languages(self):
         kazakh = {"Accept-Language": "kk-KZ"}
@@ -78,14 +177,14 @@ class ApiTest(unittest.TestCase):
 
     def test_symptom_checks_follow_known_powertrain(self):
         checks = {}
-        for make, model in (("BMW", "M5 F90"), ("Tesla", "Model 3")):
+        for make, model in (("BMW", "M5 F90"), ("Mercedes-Benz", "EQE")):
             response = self.client.post("/api/diagnose", json={
                 "make": make, "model": model, "symptoms": "Двигатель троит, есть пропуски зажигания",
             })
             self.assertEqual(response.status_code, 200, response.get_json())
             checks[make] = [item["id"] for item in response.get_json()["result"]["knowledge"]]
         self.assertIn("misfire", checks["BMW"])
-        self.assertNotIn("misfire", checks["Tesla"])
+        self.assertNotIn("misfire", checks["Mercedes-Benz"])
 
     def test_submitting_clarifications_refines_the_diagnosis(self):
         for language, symptoms, label in (
@@ -94,7 +193,7 @@ class ApiTest(unittest.TestCase):
         ):
             with self.subTest(language=language):
                 headers = {"Accept-Language": language}
-                data = {"make": "Toyota", "model": "Camry XV70", "symptoms": symptoms}
+                data = {"make": "Mercedes-Benz", "model": "E-Class W212", "symptoms": symptoms}
                 first = self.client.post("/api/diagnose", json=data, headers=headers).get_json()
                 question = next(item for item in first["result"]["clarifications"] if item["id"] == "vibration_when")
                 self.assertIn({"id": "braking", "label": label}, question["choices"])
@@ -111,7 +210,7 @@ class ApiTest(unittest.TestCase):
                 self.assertNotEqual(refined["record"]["id"], first["record"]["id"])
 
     def test_assistant_attaches_the_selected_diagnosis_and_localizes_history(self):
-        vehicle = {"make": "Toyota", "model": "Camry XV70"}
+        vehicle = {"make": "Mercedes-Benz", "model": "E-Class W212"}
         source = self.client.post("/api/diagnose", json={
             **vehicle, "symptoms": "Трясёт машину", "dtc": "P0420",
             "clarification_answers": {"vibration_when": "braking"},
@@ -119,7 +218,7 @@ class ApiTest(unittest.TestCase):
         diagnosis_id = source["record"]["id"]
         self.client.post("/api/diagnose", json={"make": "BMW", "symptoms": "Двигатель перегревается в пробке"})
         answer = self.client.post("/api/assistant", json={
-            "issue": "Осы нәтиже бойынша алдымен нені тексеру керек?", "diagnosis_id": diagnosis_id, "make": "Ford",
+            "issue": "Осы нәтиже бойынша алдымен нені тексеру керек?", "diagnosis_id": diagnosis_id, "make": "BMW",
         }, headers={"Accept-Language": "kk"})
         self.assertEqual(answer.status_code, 200, answer.get_json())
         report = answer.get_json()
@@ -152,14 +251,49 @@ class ApiTest(unittest.TestCase):
             self.assertEqual(response.status_code, 400)
         self.assertEqual(self.client.get("/api/history").get_json()["items"], [])
 
+    def test_assistant_can_follow_up_on_a_standalone_obd_check(self):
+        first = self.add_garage_car(name="Первая", make="Mercedes-Benz", model="E-Class W212")
+        second = self.add_garage_car(name="Вторая", make="BMW", model="M5 F90")
+        response = self.client.post("/api/dtc", json={"code": "P0301", "garage_id": first["id"]})
+        code_check = response.get_json()["record"]
+        for language, issue in (
+            ("ru", "Что проверить первым?"),
+            ("kk", "Алдымен нені тексеру керек?"),
+        ):
+            with self.subTest(language=language):
+                answer = self.client.post("/api/assistant", json={
+                    "issue": issue, "diagnosis_id": code_check["id"], "garage_id": second["id"],
+                }, headers={"Accept-Language": language})
+                self.assertEqual(answer.status_code, 200, answer.get_json())
+                payload = answer.get_json()
+                self.assertEqual(payload["record"]["garage_id"], first["id"])
+                self.assertEqual(payload["result"]["diagnosis_context"]["dtc"], "P0301")
+                self.assertEqual(payload["result"]["diagnosis_context"]["vehicle"], first["vehicle"])
+                self.assertEqual(payload["result"]["dtc"]["code"], "P0301")
+
+    def test_unrelated_assistant_question_drops_the_saved_check(self):
+        first = self.add_garage_car(name="Первая", make="Mercedes-Benz", model="E-Class W212")
+        second = self.add_garage_car(name="Вторая", make="BMW", model="M5 F90")
+        response = self.client.post("/api/dtc", json={"code": "P0301", "garage_id": first["id"]})
+        code_check = response.get_json()["record"]
+        answer = self.client.post("/api/assistant", json={
+            "issue": "Что означает P0420?", "diagnosis_id": code_check["id"], "garage_id": second["id"],
+        })
+        self.assertEqual(answer.status_code, 200, answer.get_json())
+        payload = answer.get_json()
+        self.assertEqual(payload["record"]["garage_id"], second["id"])
+        self.assertEqual(payload["result"]["code"], "P0420")
+        self.assertNotIn("diagnosis_context", payload["result"])
+        self.assertNotIn("diagnosis_id", payload["record"]["input"])
+
     def add_garage_car(self, **vehicle):
         response = self.client.post("/api/garage", json=vehicle)
         self.assertEqual(response.status_code, 201, response.get_json())
         return response.get_json()["vehicle"]
 
     def test_garage_keeps_multiple_cars_after_restart(self):
-        first = self.add_garage_car(name="Семейная", make="Toyota", model="Camry", year="2020")
-        second = self.add_garage_car(name="Жұмыс көлігі", make="Kia", model="Sportage")
+        first = self.add_garage_car(name="Семейная", make="Mercedes-Benz", model="E-Class W213", year="2020")
+        second = self.add_garage_car(name="Жұмыс көлігі", make="Ford", model="Mustang")
         restarted = create_app(self.config).test_client()
         self.assertEqual(restarted.get("/api/garage").get_json()["vehicles"], [first, second])
         headers = {"Accept-Language": "kk"}
@@ -171,7 +305,7 @@ class ApiTest(unittest.TestCase):
         self.assertIn("гараждан", response.get_json()["error"])
 
     def test_garage_filters_identical_cars_and_unambiguous_legacy_history(self):
-        vehicle = {"make": "Toyota", "model": "Camry", "year": 2020}
+        vehicle = {"make": "Mercedes-Benz", "model": "E-Class W213", "year": 2020}
         legacy = self.client.post("/api/dtc", json={**vehicle, "code": "P0301"}).get_json()["record"]
         first = self.add_garage_car(name="Первая", **vehicle)
         first_url = f"/api/history?garage_id={first['id']}"
@@ -243,17 +377,17 @@ class ApiTest(unittest.TestCase):
     def test_symptom_examples_return_relevant_checks_in_both_languages(self):
         examples = self.page_examples()["symptoms"]
         self.assertGreaterEqual(len(examples), 18)
-        self.assertEqual(examples[0]["make"], "BMW")
-        fields = ("make", "model", "year", "engine", "dtc")
         for language in ("ru", "kk"):
             self.assertEqual(len({case[language]["symptoms"] for case in examples}), len(examples))
             for case in examples:
-                with self.subTest(language=language, model=case["model"]):
-                    payload = {key: case[key] for key in fields}
-                    payload.update(case[language])
+                with self.subTest(language=language, symptom=case[language]["symptoms"]):
+                    self.assertEqual(set(case), {"ru", "kk"})
+                    self.assertEqual(set(case[language]), {"symptoms"})
+                    payload = case[language]
                     response = self.client.post("/api/diagnose", json=payload, headers={"Accept-Language": language})
                     self.assertEqual(response.status_code, 200, response.get_json())
-                    self.assertTrue(response.get_json()["result"]["knowledge"], case[language]["symptoms"])
+                    result = response.get_json()["result"]
+                    self.assertTrue(result["knowledge"])
 
     def test_assistant_questions_return_an_explanation_in_both_languages(self):
         questions = self.page_examples()["questions"]
@@ -276,10 +410,10 @@ class ApiTest(unittest.TestCase):
         self.assertIn("Белгілерді сипаттаңыз", response.get_json()["error"])
 
     def test_fuel_uses_matching_vehicle_history(self):
-        for make, actual in (("Hyundai", 8), ("Haval", 15), ("Hyundai", 10)):
+        for make, actual in (("BMW", 8), ("Mercedes-Benz", 15), ("BMW", 10)):
             response = self.client.post("/api/fuel", json={"actual": actual, "baseline": 9, "make": make})
             self.assertEqual(response.status_code, 200, response.get_json())
-        response = self.client.post("/api/fuel", json={"actual": "13,5", "baseline": 9, "make": "HYUNDAI"})
+        response = self.client.post("/api/fuel", json={"actual": "13,5", "baseline": 9, "make": "bmw"})
         self.assertEqual(response.status_code, 200, response.get_json())
         payload = response.get_json()
         self.assertEqual(payload["record"]["input"]["actual"], 13.5)
@@ -310,20 +444,47 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.get_json())
         self.assertEqual(response.get_json()["result"]["dominant_frequency_hz"], 86.0)
 
+    def test_history_detail_loads_the_selected_trip_and_its_trend(self):
+        def save_trip(make, starting_temperature):
+            rows = ["timestamp,rpm,coolant_c,speed_kmh"]
+            rows.extend(f"2026-01-01T10:00:{index * 10:02d},1200,{starting_temperature + index},20"
+                        for index in range(5))
+            csv_file = BytesIO("\n".join(rows).encode("utf-8"))
+            response = self.client.post("/api/telemetry", data={"file": (csv_file, f"{make}.csv"), "make": make})
+            self.assertEqual(response.status_code, 200, response.get_json())
+            return response.get_json()["record"]
+
+        first = save_trip("Mercedes-Benz", 70)
+        second = save_trip("BMW", 90)
+        history = self.client.get("/api/history").get_json()["items"]
+        self.assertEqual([item["id"] for item in history], [second["id"], first["id"]])
+        self.assertNotIn("samples", history[1]["result"])
+
+        response = self.client.get(f"/api/history/{first['id']}")
+        self.assertEqual(response.status_code, 200)
+        item = response.get_json()["item"]
+        self.assertEqual(item["input"]["filename"], "Mercedes-Benz.csv")
+        self.assertEqual(item["vehicle"], {"make": "Mercedes-Benz"})
+        self.assertEqual(item["result"]["samples"][0]["coolant_c"], 70)
+        self.assertEqual(item["result"]["prediction"]["current_c"], 74)
+        self.assertEqual(item["result"]["prediction"]["horizon_seconds"], 20)
+        self.assertEqual(self.client.get(f"/api/history/{2**63}").status_code, 404)
+        self.assertEqual(len(self.client.get("/api/history").get_json()["items"]), 2)
+
     def test_prediction_reuses_only_matching_saved_telemetry(self):
         header = "timestamp,rpm,coolant_c,speed_kmh\n"
         rows = [f"2026-01-01T10:00:{step * 10:02d},1200,{76 + step / 2},50\n" for step in range(6)]
         content = BytesIO((header + "".join(rows)).encode("utf-8"))
-        response = self.client.post("/api/telemetry", data={"file": (content, "log.csv"), "make": "Hyundai"})
+        response = self.client.post("/api/telemetry", data={"file": (content, "log.csv"), "make": "BMW"})
         self.assertEqual(response.status_code, 200, response.get_json())
         payload = response.get_json()
         self.assertEqual(len(payload["result"]["samples"]), 6)
         self.assertNotIn("samples", payload["record"]["result"])
 
-        wrong_vehicle = self.client.post("/api/prediction", json={"make": "Haval"})
+        wrong_vehicle = self.client.post("/api/prediction", json={"make": "Mercedes-Benz"})
         self.assertEqual(wrong_vehicle.status_code, 400, wrong_vehicle.get_json())
         prediction = self.client.post("/api/prediction", json={}).get_json()
-        self.assertEqual(prediction["record"]["vehicle"], {"make": "Hyundai"})
+        self.assertEqual(prediction["record"]["vehicle"], {"make": "BMW"})
         self.assertEqual(prediction["record"]["input"]["telemetry_id"], payload["record"]["id"])
         self.assertEqual(prediction["result"]["slope_c_per_min"], 3.0)
 
